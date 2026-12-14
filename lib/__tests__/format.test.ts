@@ -31,6 +31,10 @@ describe('maskRate', () => {
   it('limita a parte inteira a dois dígitos', () => {
     expect(maskRate('1234')).toBe('12');
   });
+
+  it('aceita mais casas decimais quando pedido', () => {
+    expect(maskRate('0,00715', 4)).toBe('0,0071');
+  });
 });
 
 describe('parsers', () => {

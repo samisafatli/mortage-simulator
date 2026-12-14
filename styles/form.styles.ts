@@ -15,6 +15,25 @@ export const styles = StyleSheet.create({
     field: {
         marginBottom: 4,
     },
+    costsCard: {
+        marginTop: 8,
+        marginBottom: 12,
+        borderRadius: 16,
+    },
+    costsHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+    },
+    costsHeaderText: {
+        flex: 1,
+    },
+    costsFields: {
+        marginTop: 16,
+    },
+    costsNote: {
+        marginBottom: 12,
+    },
     financedCard: {
         marginTop: 8,
         marginBottom: 20,

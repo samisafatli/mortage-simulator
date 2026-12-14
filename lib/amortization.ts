@@ -1,5 +1,22 @@
 export type AmortizationSystem = 'sac' | 'price';
 
+/**
+ * Encargos opcionais cobrados junto com a parcela. Valores ausentes contam como zero.
+ * Percentuais em porcentagem (ex.: 0.02 = 0,02% ao mês).
+ */
+export type LoanCosts = {
+  /** Seguro MIP (morte e invalidez), % ao mês sobre o saldo devedor. */
+  mipRate: number;
+  /** Seguro DFI (danos físicos ao imóvel), % ao mês sobre o valor do imóvel. */
+  dfiRate: number;
+  /** Taxa de administração, em reais por mês. */
+  adminFee: number;
+  /** TR (Taxa Referencial), % ao mês aplicada ao saldo antes dos juros. */
+  trRate: number;
+};
+
+export const NO_COSTS: LoanCosts = { mipRate: 0, dfiRate: 0, adminFee: 0, trRate: 0 };
+
 export type LoanInput = {
   propertyValue: number;
   downPayment: number;
@@ -7,13 +24,22 @@ export type LoanInput = {
   annualRate: number;
   years: number;
   system: AmortizationSystem;
+  /** Seguros, taxa de administração e TR. Ausente = sem encargos. */
+  costs?: LoanCosts;
 };
 
 export type Installment = {
   month: number;
+  /** Valor total pago no mês: amortização + juros + seguros + taxa. */
   payment: number;
   interest: number;
   amortization: number;
+  /** Seguro MIP + seguro DFI. */
+  insurance: number;
+  adminFee: number;
+  /** Quanto a TR somou ao saldo devedor neste mês. */
+  correction: number;
+  /** Saldo devedor após o pagamento. */
   balance: number;
 };
 
@@ -26,7 +52,15 @@ export type LoanResult = {
   lastPayment: number;
   totalPaid: number;
   totalInterest: number;
+  /** Soma dos seguros e da taxa de administração. */
+  totalCharges: number;
+  /** Soma da correção pela TR acrescentada ao saldo. */
+  totalCorrection: number;
 };
+
+export function hasCosts(costs: LoanCosts | undefined): costs is LoanCosts {
+  return !!costs && (costs.mipRate > 0 || costs.dfiRate > 0 || costs.adminFee > 0 || costs.trRate > 0);
+}
 
 /**
  * Converte a taxa efetiva anual (padrão dos bancos brasileiros) para a taxa
@@ -42,20 +76,37 @@ export function pricePayment(principal: number, monthlyRate: number, months: num
   return (principal * monthlyRate * factor) / (factor - 1);
 }
 
+/**
+ * Monta o cronograma mês a mês. A cada mês:
+ * 1. a TR corrige o saldo devedor;
+ * 2. os juros incidem sobre o saldo corrigido;
+ * 3. a amortização é recalculada sobre o saldo corrigido e o prazo restante
+ *    (SAC: saldo / meses restantes; Price: nova parcela PMT). Sem TR isso
+ *    equivale à amortização constante do SAC e à parcela fixa da Price;
+ * 4. MIP incide sobre o saldo corrigido e DFI sobre o valor do imóvel.
+ */
 export function buildSchedule(
   principal: number,
   monthlyRate: number,
   months: number,
   system: AmortizationSystem,
+  costs: LoanCosts = NO_COSTS,
+  propertyValue = 0,
 ): Installment[] {
   const schedule: Installment[] = [];
-  const fixedPayment = system === 'price' ? pricePayment(principal, monthlyRate, months) : 0;
-  const fixedAmortization = principal / months;
+  const trRate = costs.trRate / 100;
+  const dfi = (costs.dfiRate / 100) * propertyValue;
   let balance = principal;
 
   for (let month = 1; month <= months; month++) {
+    const correction = balance * trRate;
+    balance += correction;
+    const remaining = months - month + 1;
     const interest = balance * monthlyRate;
-    let amortization = system === 'price' ? fixedPayment - interest : fixedAmortization;
+    const mip = (costs.mipRate / 100) * balance;
+
+    let amortization =
+      system === 'price' ? pricePayment(balance, monthlyRate, remaining) - interest : balance / remaining;
 
     // Na última parcela quita o saldo restante, eliminando resíduos de ponto flutuante.
     if (month === months) amortization = balance;
@@ -63,9 +114,12 @@ export function buildSchedule(
     balance -= amortization;
     schedule.push({
       month,
-      payment: amortization + interest,
+      payment: amortization + interest + mip + dfi + costs.adminFee,
       interest,
       amortization,
+      insurance: mip + dfi,
+      adminFee: costs.adminFee,
+      correction,
       balance: Math.max(balance, 0),
     });
   }
@@ -77,8 +131,15 @@ export function simulateLoan(input: LoanInput): LoanResult {
   const principal = input.propertyValue - input.downPayment;
   const months = Math.round(input.years * 12);
   const monthlyRate = annualToMonthlyRate(input.annualRate);
-  const schedule = buildSchedule(principal, monthlyRate, months, input.system);
-  const totalPaid = schedule.reduce((sum, item) => sum + item.payment, 0);
+  const schedule = buildSchedule(
+    principal,
+    monthlyRate,
+    months,
+    input.system,
+    input.costs ?? NO_COSTS,
+    input.propertyValue,
+  );
+  const sum = (pick: (item: Installment) => number) => schedule.reduce((total, item) => total + pick(item), 0);
 
   return {
     principal,
@@ -87,8 +148,10 @@ export function simulateLoan(input: LoanInput): LoanResult {
     schedule,
     firstPayment: schedule[0]?.payment ?? 0,
     lastPayment: schedule[schedule.length - 1]?.payment ?? 0,
-    totalPaid,
-    totalInterest: totalPaid - principal,
+    totalPaid: sum((item) => item.payment),
+    totalInterest: sum((item) => item.interest),
+    totalCharges: sum((item) => item.insurance + item.adminFee),
+    totalCorrection: sum((item) => item.correction),
   };
 }
 
@@ -98,6 +161,8 @@ export type YearSummary = {
   paid: number;
   interest: number;
   amortization: number;
+  /** Seguros + taxa de administração pagos no ano. */
+  charges: number;
   /** Saldo devedor ao fim do ano. */
   balance: number;
   installments: Installment[];
@@ -113,6 +178,7 @@ export function groupByYear(schedule: Installment[]): YearSummary[] {
       paid: installments.reduce((sum, item) => sum + item.payment, 0),
       interest: installments.reduce((sum, item) => sum + item.interest, 0),
       amortization: installments.reduce((sum, item) => sum + item.amortization, 0),
+      charges: installments.reduce((sum, item) => sum + item.insurance + item.adminFee, 0),
       balance: installments[installments.length - 1].balance,
       installments,
     });

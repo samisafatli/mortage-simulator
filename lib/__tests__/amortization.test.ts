@@ -84,7 +84,7 @@ describe('simulateLoan', () => {
     expect(years[0].installments).toHaveLength(12);
     expect(years[0].installments[0].month).toBe(1);
     expect(years[29].installments[11].month).toBe(360);
-    expect(years[0].paid).toBeCloseTo(years[0].interest + years[0].amortization, 6);
+    expect(years[0].paid).toBeCloseTo(years[0].interest + years[0].amortization + years[0].charges, 6);
     expect(years[0].balance).toBe(result.schedule[11].balance);
     expect(years[29].balance).toBe(0);
     const totalPaid = years.reduce((sum, y) => sum + y.paid, 0);
@@ -98,5 +98,58 @@ describe('simulateLoan', () => {
     expect(balances[0]).toBe(400_000);
     expect(balances[1]).toBeCloseTo(200_000, 6);
     expect(balances[2]).toBe(0);
+  });
+});
+
+describe('seguros, taxa de administração e TR', () => {
+  const base = { propertyValue: 500_000, downPayment: 100_000, annualRate: 10, years: 30 };
+  const noCosts = { mipRate: 0, dfiRate: 0, adminFee: 0, trRate: 0 };
+
+  it('sem encargos dá o mesmo resultado de antes', () => {
+    for (const system of ['sac', 'price'] as const) {
+      const plain = simulateLoan({ ...base, system });
+      const zero = simulateLoan({ ...base, system, costs: noCosts });
+      expect(zero.totalPaid).toBeCloseTo(plain.totalPaid, 6);
+      expect(zero.totalCharges).toBe(0);
+      expect(zero.totalCorrection).toBe(0);
+      expect(plain.totalPaid).toBeCloseTo(plain.principal + plain.totalInterest, 4);
+    }
+  });
+
+  it('soma MIP sobre o saldo, DFI sobre o imóvel e a taxa fixa', () => {
+    const costs = { mipRate: 0.02, dfiRate: 0.01, adminFee: 25, trRate: 0 };
+    const [first, second] = buildSchedule(120_000, 0.01, 12, 'sac', costs, 200_000);
+    expect(first.insurance).toBeCloseTo(120_000 * 0.0002 + 200_000 * 0.0001, 6); // 24 + 20
+    expect(first.adminFee).toBe(25);
+    expect(first.payment).toBeCloseTo(10_000 + 1_200 + 44 + 25, 6);
+    // MIP cai com o saldo; DFI e taxa ficam iguais.
+    expect(second.insurance).toBeCloseTo(110_000 * 0.0002 + 20, 6);
+  });
+
+  it('não altera juros nem amortização quando só há seguros e taxa', () => {
+    const costs = { mipRate: 0.03, dfiRate: 0.008, adminFee: 25, trRate: 0 };
+    const plain = simulateLoan({ ...base, system: 'price' });
+    const withCosts = simulateLoan({ ...base, system: 'price', costs });
+    expect(withCosts.totalInterest).toBeCloseTo(plain.totalInterest, 6);
+    expect(withCosts.totalPaid).toBeCloseTo(plain.totalPaid + withCosts.totalCharges, 4);
+    expect(withCosts.totalCharges).toBeGreaterThan(360 * 25);
+  });
+
+  it('TR corrige o saldo antes dos juros e ainda zera a dívida', () => {
+    const costs = { ...noCosts, trRate: 0.1 };
+    const [first] = buildSchedule(120_000, 0.01, 12, 'sac', costs, 0);
+    expect(first.correction).toBeCloseTo(120, 6);
+    expect(first.interest).toBeCloseTo(120_120 * 0.01, 6);
+    expect(first.amortization).toBeCloseTo(120_120 / 12, 6);
+
+    for (const system of ['sac', 'price'] as const) {
+      const result = simulateLoan({ ...base, system, costs });
+      const plain = simulateLoan({ ...base, system });
+      expect(result.schedule[359].balance).toBe(0);
+      expect(result.totalCorrection).toBeGreaterThan(0);
+      const amortized = result.schedule.reduce((sum, item) => sum + item.amortization, 0);
+      expect(amortized).toBeCloseTo(result.principal + result.totalCorrection, 4);
+      expect(result.totalPaid).toBeGreaterThan(plain.totalPaid);
+    }
   });
 });

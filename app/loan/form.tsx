@@ -1,12 +1,18 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, type TextInputInstance } from 'react-native';
-import { Button, Card, HelperText, SegmentedButtons, Text, TextInput } from 'react-native-paper';
+import { KeyboardAvoidingView, Platform, ScrollView, View, type TextInputInstance } from 'react-native';
+import { Button, Card, HelperText, SegmentedButtons, Switch, Text, TextInput } from 'react-native-paper';
 
 import ScreenHeader from '@/components/ScreenHeader';
 import { TEXTS } from '@/constants/texts';
 import { useAppTheme } from '@/constants/theme';
-import { annualToMonthlyRate, type AmortizationSystem, type LoanInput } from '@/lib/amortization';
+import {
+  annualToMonthlyRate,
+  hasCosts,
+  type AmortizationSystem,
+  type LoanCosts,
+  type LoanInput,
+} from '@/lib/amortization';
 import {
   formatBRL,
   formatPercent,
@@ -31,6 +37,12 @@ import { styles } from '@/styles/form.styles';
 // O TextInput do Paper repassa a ref para o TextInput nativo.
 type InputRef = TextInputInstance;
 
+/** Valores típicos usados quando o usuário liga "Seguros e taxas". */
+const DEFAULT_COSTS: LoanCosts = { mipRate: 0.025, dfiRate: 0.0071, adminFee: 25, trRate: 0 };
+
+const COST_RATE_DECIMALS = 4;
+const rateToText = (value: number) => maskRate(String(value), COST_RATE_DECIMALS);
+
 export default function LoanFormScreen() {
   const router = useRouter();
   const theme = useAppTheme();
@@ -43,9 +55,19 @@ export default function LoanFormScreen() {
   const [yearsText, setYearsText] = useState(initial ? String(initial.years) : '');
   const [submitted, setSubmitted] = useState(false);
 
+  const initialCosts = hasCosts(initial?.costs) ? initial.costs : DEFAULT_COSTS;
+  const [costsEnabled, setCostsEnabled] = useState(hasCosts(initial?.costs));
+  const [mipText, setMipText] = useState(rateToText(initialCosts.mipRate));
+  const [dfiText, setDfiText] = useState(rateToText(initialCosts.dfiRate));
+  const [adminFeeText, setAdminFeeText] = useState(maskCurrency(String(initialCosts.adminFee)));
+  const [trText, setTrText] = useState(rateToText(initialCosts.trRate));
+
   const downPaymentRef = useRef<InputRef>(null);
   const rateRef = useRef<InputRef>(null);
   const yearsRef = useRef<InputRef>(null);
+  const dfiRef = useRef<InputRef>(null);
+  const adminFeeRef = useRef<InputRef>(null);
+  const trRef = useRef<InputRef>(null);
 
   const input: LoanInput = {
     propertyValue: parseDigits(propertyText),
@@ -53,6 +75,14 @@ export default function LoanFormScreen() {
     annualRate: parseRate(rateText),
     years: parseDigits(yearsText),
     system,
+    ...(costsEnabled && {
+      costs: {
+        mipRate: parseRate(mipText),
+        dfiRate: parseRate(dfiText),
+        adminFee: parseDigits(adminFeeText),
+        trRate: parseRate(trText),
+      },
+    }),
   };
 
   // Depois da primeira tentativa de envio, os erros acompanham a digitação.
@@ -172,6 +202,91 @@ export default function LoanFormScreen() {
             style={styles.field}
           />
           {helper('years', input.years > 0 ? TEXTS.LOAN_FORM_TERM_HINT(input.years * 12) : undefined)}
+
+          <Card mode="outlined" style={styles.costsCard}>
+            <Card.Content>
+              <View style={styles.costsHeader}>
+                <View style={styles.costsHeaderText}>
+                  <Text variant="titleMedium">{TEXTS.LOAN_FORM_COSTS_TITLE}</Text>
+                  <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                    {TEXTS.LOAN_FORM_COSTS_DESCRIPTION}
+                  </Text>
+                </View>
+                <Switch
+                  value={costsEnabled}
+                  onValueChange={setCostsEnabled}
+                  accessibilityLabel={TEXTS.LOAN_FORM_COSTS_TITLE}
+                />
+              </View>
+
+              {costsEnabled && (
+                <View style={styles.costsFields}>
+                  <Text variant="bodySmall" style={[styles.costsNote, { color: theme.colors.onSurfaceVariant }]}>
+                    {TEXTS.LOAN_FORM_COSTS_NOTE}
+                  </Text>
+
+                  <TextInput
+                    mode="outlined"
+                    label={TEXTS.LOAN_FORM_MIP}
+                    keyboardType="decimal-pad"
+                    returnKeyType="next"
+                    value={mipText}
+                    onChangeText={(text) => setMipText(maskRate(text, COST_RATE_DECIMALS))}
+                    onSubmitEditing={() => dfiRef.current?.focus()}
+                    error={!!errors.mipRate}
+                    right={<TextInput.Affix text={TEXTS.LOAN_FORM_MONTHLY_SUFFIX} />}
+                    style={styles.field}
+                  />
+                  {helper('mipRate', TEXTS.LOAN_FORM_MIP_HINT)}
+
+                  <TextInput
+                    ref={dfiRef}
+                    mode="outlined"
+                    label={TEXTS.LOAN_FORM_DFI}
+                    keyboardType="decimal-pad"
+                    returnKeyType="next"
+                    value={dfiText}
+                    onChangeText={(text) => setDfiText(maskRate(text, COST_RATE_DECIMALS))}
+                    onSubmitEditing={() => adminFeeRef.current?.focus()}
+                    error={!!errors.dfiRate}
+                    right={<TextInput.Affix text={TEXTS.LOAN_FORM_MONTHLY_SUFFIX} />}
+                    style={styles.field}
+                  />
+                  {helper('dfiRate', TEXTS.LOAN_FORM_DFI_HINT)}
+
+                  <TextInput
+                    ref={adminFeeRef}
+                    mode="outlined"
+                    label={TEXTS.LOAN_FORM_ADMIN_FEE}
+                    keyboardType="number-pad"
+                    returnKeyType="next"
+                    value={adminFeeText}
+                    onChangeText={(text) => setAdminFeeText(maskCurrency(text))}
+                    onSubmitEditing={() => trRef.current?.focus()}
+                    error={!!errors.adminFee}
+                    right={<TextInput.Affix text={TEXTS.LOAN_FORM_FEE_SUFFIX} />}
+                    style={styles.field}
+                  />
+                  {helper('adminFee', TEXTS.LOAN_FORM_ADMIN_FEE_HINT)}
+
+                  <TextInput
+                    ref={trRef}
+                    mode="outlined"
+                    label={TEXTS.LOAN_FORM_TR}
+                    keyboardType="decimal-pad"
+                    returnKeyType="done"
+                    value={trText}
+                    onChangeText={(text) => setTrText(maskRate(text, COST_RATE_DECIMALS))}
+                    onSubmitEditing={handleCalculate}
+                    error={!!errors.trRate}
+                    right={<TextInput.Affix text={TEXTS.LOAN_FORM_MONTHLY_SUFFIX} />}
+                    style={styles.field}
+                  />
+                  {helper('trRate', TEXTS.LOAN_FORM_TR_HINT)}
+                </View>
+              )}
+            </Card.Content>
+          </Card>
 
           <Card mode="contained" style={[styles.financedCard, { backgroundColor: theme.colors.secondaryContainer }]}>
             <Card.Content style={styles.financedRow}>
