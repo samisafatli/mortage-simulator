@@ -1,6 +1,12 @@
+<p align="center">
+  <img src="assets/images/logo.png" width="96" alt="Amortiza+ logo" />
+</p>
+
 # Amortiza+ — Mortgage Simulator
 
 A home-loan simulator for the Brazilian market, built with **React Native (Expo)**, **Expo Router**, **React Native Paper** and **TypeScript**.
+
+**Use it now:** https://amortizamais.samisafatli.com (installable web app; works on phone and desktop)
 
 ## Features
 
@@ -12,7 +18,9 @@ A home-loan simulator for the Brazilian market, built with **React Native (Expo)
 - Save, reopen, edit, share and delete simulations (stored locally with AsyncStorage)
 - Optional **insurance (MIP/DFI), monthly admin fee and TR** in the installment
 - **Extra (early) amortization**: one-off, monthly or yearly extra payments, reducing the term or the installment, with interest and time saved
-- Light and dark themes following the system setting
+- **Light and dark themes**: automatic (follows the system), light or dark, chosen from the sun/moon button and saved on the device
+- **Responsive layout**: single column on phones; on tablets and desktops (≥ 900px) the form uses two columns, the result shows the summary beside the schedule, and saved simulations become a grid
+- **Installable web app (PWA)** with offline support, app icons and a link preview card for sharing
 
 > Estimates only: MIP depends on the borrower's age and each bank has its own rates — check the bank's proposal.
 
@@ -20,17 +28,22 @@ A home-loan simulator for the Brazilian market, built with **React Native (Expo)
 
 ```
 app/                  # Routes (Expo Router) — only screens live here
-  _layout.tsx         # Providers (Paper + navigation theme) and Stack
+  _layout.tsx         # Providers (theme preference, Paper, navigation) and Stack
   index.tsx           # Home
   loan/form.tsx       # Simulation form
   loan/summary.tsx    # Result + schedule
   loan/saved.tsx      # Saved simulations
-components/           # Reusable UI (header, dialog, chart, schedule table…)
-constants/            # Texts (pt-BR) and theme
-hooks/                # Color-scheme hooks
-lib/                  # Pure logic: amortization, formatting, validation, storage
+components/           # Reusable UI (header, theme menu, dialog, chart, schedule table…)
+constants/            # Texts (pt-BR), theme colors, web base path
+contexts/             # Theme preference (system / light / dark), persisted
+hooks/                # Color scheme and responsive breakpoints
+lib/                  # Pure logic: amortization, formatting, validation, storage,
+                      # PDF report, brand logo, web helpers
   __tests__/          # Jest unit tests
 styles/               # Layout-only StyleSheets (colors come from the theme)
+public/               # Web-only files: manifest, service worker, icons, link preview image
+scripts/              # Post-build script that adds the PWA tags to the web export
+assets/images/        # App icon, adaptive icon, splash, favicon and logo
 ```
 
 ## Running
@@ -38,6 +51,7 @@ styles/               # Layout-only StyleSheets (colors come from the theme)
 ```sh
 npm install
 npm start          # then open in Expo Go, an Android emulator or the iOS simulator
+npm run web        # or run it in the browser at http://localhost:8081
 ```
 
 ### Web app (PWA)
@@ -50,7 +64,8 @@ Every push to `main` deploys it to GitHub Pages (`.github/workflows/deploy-web.y
 npm run build:web   # static export to dist/ + PWA tags, 404.html and .nojekyll
 ```
 
-- PWA files live in `public/` (`manifest.json`, `sw.js`, `icons/`).
+- PWA files live in `public/` (`manifest.json`, `sw.js`, `icons/`, `og-image.png`).
+- The link preview tags use `SITE_URL` (default `https://amortizamais.samisafatli.com`); set it when building for another address.
 - The app is served from the domain root. To serve it under a path instead, set `experiments.baseUrl` in `app.json`, `WEB_BASE_PATH` in `constants/web.ts` and the paths in `public/manifest.json`.
 
 Other scripts:
@@ -62,7 +77,12 @@ Other scripts:
 | `npm run typecheck` | TypeScript check                 |
 | `npm run lint`      | ESLint                           |
 | `npm run build`     | Production build with EAS        |
+| `npm run web`       | Dev server in the browser        |
 | `npm run build:web` | Static web build (PWA) in `dist/` |
+
+## CI
+
+Pull requests and pushes to `main` run tests, typecheck and lint (`.github/workflows/ci.yml`).
 
 ## Calculation
 
