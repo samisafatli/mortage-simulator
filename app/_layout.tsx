@@ -5,13 +5,21 @@ import { useEffect } from 'react';
 import { PaperProvider } from 'react-native-paper';
 
 import { darkTheme, lightTheme, navigationTheme } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/useColorScheme';
+import { ThemePreferenceProvider, useThemePreference } from '@/contexts/ThemePreference';
 import { registerServiceWorker } from '@/lib/registerServiceWorker';
 
 export default function RootLayout() {
-  const theme = useColorScheme() === 'dark' ? darkTheme : lightTheme;
-
   useEffect(registerServiceWorker, []);
+
+  return (
+    <ThemePreferenceProvider>
+      <ThemedApp />
+    </ThemePreferenceProvider>
+  );
+}
+
+function ThemedApp() {
+  const theme = useThemePreference().isDark ? darkTheme : lightTheme;
 
   return (
     <PaperProvider theme={theme}>

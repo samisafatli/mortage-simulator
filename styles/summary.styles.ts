@@ -34,7 +34,10 @@ export const styles = StyleSheet.create({
         paddingBottom: 40,
     },
     card: {
-        borderRadius: 16,
+        borderRadius: 20,
+    },
+    heroCard: {
+        paddingVertical: 8,
     },
     heroLabel: {
         marginBottom: 4,

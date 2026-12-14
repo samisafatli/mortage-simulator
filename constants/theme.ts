@@ -6,13 +6,18 @@ type AppColors = MD3Theme['colors'] & {
   warning: string;
   chartBar: string;
   chartBarMuted: string;
+  /** Destaques (parcela, card principal): fundo sólido da marca e texto sobre ele. */
+  hero: string;
+  onHero: string;
+  onHeroMuted: string;
+  heroChip: string;
 };
 
 export type AppTheme = MD3Theme & { colors: AppColors };
 
 export const lightTheme: AppTheme = {
   ...MD3LightTheme,
-  roundness: 3,
+  roundness: 4,
   colors: {
     ...MD3LightTheme.colors,
     primary: '#1A5FD0',
@@ -21,7 +26,7 @@ export const lightTheme: AppTheme = {
     onPrimaryContainer: '#001946',
     secondaryContainer: '#DCE2F9',
     onSecondaryContainer: '#151B2C',
-    background: '#F6F7FB',
+    background: '#F3F5FA',
     surface: '#FFFFFF',
     surfaceVariant: '#E1E2EC',
     onSurfaceVariant: '#44474F',
@@ -32,12 +37,16 @@ export const lightTheme: AppTheme = {
     warning: '#9A6200',
     chartBar: '#1A5FD0',
     chartBarMuted: '#C9D6F5',
+    hero: '#1A4FB8',
+    onHero: '#FFFFFF',
+    onHeroMuted: 'rgba(255,255,255,0.78)',
+    heroChip: 'rgba(255,255,255,0.16)',
   },
 };
 
 export const darkTheme: AppTheme = {
   ...MD3DarkTheme,
-  roundness: 3,
+  roundness: 4,
   colors: {
     ...MD3DarkTheme.colors,
     primary: '#B1C5FF',
@@ -57,6 +66,10 @@ export const darkTheme: AppTheme = {
     warning: '#F5BD5C',
     chartBar: '#B1C5FF',
     chartBarMuted: '#34405E',
+    hero: '#23408E',
+    onHero: '#F2F5FF',
+    onHeroMuted: 'rgba(242,245,255,0.75)',
+    heroChip: 'rgba(255,255,255,0.12)',
   },
 };
 

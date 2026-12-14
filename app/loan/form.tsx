@@ -435,12 +435,12 @@ export default function LoanFormScreen() {
 
   const footer = (
     <>
-      <Card mode="contained" style={[styles.financedCard, { backgroundColor: theme.colors.secondaryContainer }]}>
+      <Card mode="contained" style={[styles.financedCard, { backgroundColor: theme.colors.hero }]}>
         <Card.Content style={styles.financedRow}>
-          <Text variant="bodyLarge" style={{ color: theme.colors.onSecondaryContainer }}>
+          <Text variant="bodyLarge" style={{ color: theme.colors.onHeroMuted }}>
             {TEXTS.LOAN_FORM_FINANCED}
           </Text>
-          <Text variant="titleLarge" style={{ color: theme.colors.onSecondaryContainer }}>
+          <Text variant="titleLarge" style={{ color: theme.colors.onHero, fontWeight: 'bold' }}>
             {formatBRL(financed)}
           </Text>
         </Card.Content>

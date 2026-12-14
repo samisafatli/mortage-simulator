@@ -256,7 +256,7 @@ function LoanSummary({ input, cameFromForm }: LoanSummaryProps) {
 
   return (
     <>
-      <ScreenHeader title={TEXTS.LOAN_SUMMARY_TITLE}>
+      <ScreenHeader title={TEXTS.LOAN_SUMMARY_TITLE} hideThemeMenu={!isWide}>
         <Appbar.Action
           icon="file-pdf-box"
           onPress={handleExportPdf}
@@ -318,19 +318,25 @@ function SummaryHeader({ input, result, results, balances }: SummaryHeaderProps)
 
   return (
     <View style={styles.header}>
-      <Card mode="contained" style={[styles.card, { backgroundColor: theme.colors.primaryContainer }]}>
+      <Card mode="contained" style={[styles.card, styles.heroCard, { backgroundColor: theme.colors.hero }]}>
         <Card.Content>
-          <Text variant="labelLarge" style={[styles.heroLabel, { color: theme.colors.onPrimaryContainer }]}>
+          <Text variant="labelLarge" style={[styles.heroLabel, { color: theme.colors.onHeroMuted }]}>
             {fixedPayment ? TEXTS.LOAN_SUMMARY_FIXED_PAYMENT : TEXTS.LOAN_SUMMARY_FIRST_PAYMENT}
           </Text>
-          <Text variant="displaySmall" style={[styles.heroValue, { color: theme.colors.onPrimaryContainer }]}>
+          <Text variant="displaySmall" style={[styles.heroValue, { color: theme.colors.onHero }]}>
             {formatBRL(result.firstPayment)}
           </Text>
           <View style={styles.heroFooter}>
-            <Text variant="bodyMedium" style={{ color: theme.colors.onPrimaryContainer, flexShrink: 1 }}>
+            <Text variant="bodyMedium" style={{ color: theme.colors.onHeroMuted, flexShrink: 1 }}>
               {fixedPayment ? '' : TEXTS.LOAN_SUMMARY_LAST_PAYMENT(formatBRL(result.lastPayment), result.lastPayment > result.firstPayment)}
             </Text>
-            <Chip compact icon={input.system === 'sac' ? 'trending-down' : 'trending-neutral'}>
+            <Chip
+              compact
+              icon={input.system === 'sac' ? 'trending-down' : 'trending-neutral'}
+              style={{ backgroundColor: theme.colors.heroChip }}
+              textStyle={{ color: theme.colors.onHero }}
+              theme={{ colors: { onSurfaceVariant: theme.colors.onHero } }}
+            >
               {systemLabel(input.system)}
             </Chip>
           </View>

@@ -1,6 +1,12 @@
 import { StyleSheet } from "react-native";
 
 export const styles = StyleSheet.create({
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    paddingHorizontal: 8,
+    paddingTop: 4,
+  },
   container: {
     flexGrow: 1,
     justifyContent: 'center',
@@ -37,7 +43,7 @@ export const styles = StyleSheet.create({
     maxWidth: 420,
   },
   card: {
-    borderRadius: 16,
+    borderRadius: 20,
   },
   disclaimer: {
     textAlign: 'center',
