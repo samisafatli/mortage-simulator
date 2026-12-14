@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, type TextInput as NativeTextInput } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, type TextInputInstance } from 'react-native';
 import { Button, Card, HelperText, SegmentedButtons, Text, TextInput } from 'react-native-paper';
 
 import ScreenHeader from '@/components/ScreenHeader';
@@ -29,7 +29,7 @@ import {
 import { styles } from '@/styles/form.styles';
 
 // O TextInput do Paper repassa a ref para o TextInput nativo.
-type InputRef = NativeTextInput;
+type InputRef = TextInputInstance;
 
 export default function LoanFormScreen() {
   const router = useRouter();
