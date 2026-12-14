@@ -52,7 +52,8 @@ export const TEXTS = {
     LOAN_SUMMARY_TITLE: "Resultado",
     LOAN_SUMMARY_FIRST_PAYMENT: "Primeira parcela",
     LOAN_SUMMARY_FIXED_PAYMENT: "Parcela fixa",
-    LOAN_SUMMARY_LAST_PAYMENT: (value: string) => `diminuindo até ${value} na última`,
+    LOAN_SUMMARY_LAST_PAYMENT: (value: string, rising: boolean) =>
+        `${rising ? "aumentando" : "diminuindo"} até ${value} na última`,
     LOAN_SUMMARY_DETAILS: "Detalhes",
     LOAN_SUMMARY_PROPERTY_VALUE: "Valor do imóvel",
     LOAN_SUMMARY_DOWN_PAYMENT: "Entrada",
