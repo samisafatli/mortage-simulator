@@ -22,6 +22,7 @@ import {
   type LoanResult,
   type YearSummary,
 } from '@/lib/amortization';
+import { exportSimulationPdf } from '@/lib/exportPdf';
 import { formatBRL, formatPercent } from '@/lib/format';
 import { findSimulation, saveSimulation } from '@/lib/simulations';
 import { LOAN_PARAM_KEYS, parseLoanParams, toLoanParams, type LoanParams } from '@/lib/validation';
@@ -77,6 +78,7 @@ function LoanSummary({ input, cameFromForm }: LoanSummaryProps) {
   const theme = useAppTheme();
   const [saved, setSaved] = useState(false);
   const [message, setMessage] = useState('');
+  const [exporting, setExporting] = useState(false);
 
   const results = useMemo(
     () => ({
@@ -183,6 +185,18 @@ function LoanSummary({ input, cameFromForm }: LoanSummaryProps) {
     Share.share({ message: TEXTS.LOAN_SUMMARY_SHARE_MESSAGE(lines) }).catch(() => undefined);
   };
 
+  const handleExportPdf = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      await exportSimulationPdf(input);
+    } catch {
+      setMessage(TEXTS.LOAN_SUMMARY_EXPORT_ERROR);
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const handleEdit = () => {
     if (cameFromForm) router.back();
     else router.push({ pathname: '/loan/form', params: toLoanParams(input) });
@@ -213,6 +227,12 @@ function LoanSummary({ input, cameFromForm }: LoanSummaryProps) {
   return (
     <>
       <ScreenHeader title={TEXTS.LOAN_SUMMARY_TITLE}>
+        <Appbar.Action
+          icon="file-pdf-box"
+          onPress={handleExportPdf}
+          disabled={exporting}
+          accessibilityLabel={TEXTS.LOAN_SUMMARY_EXPORT_PDF}
+        />
         <Appbar.Action icon="share-variant-outline" onPress={handleShare} accessibilityLabel={TEXTS.LOAN_SUMMARY_SHARE} />
         <Appbar.Action
           icon={saved ? 'bookmark' : 'bookmark-outline'}
