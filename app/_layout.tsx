@@ -7,6 +7,7 @@ import { PaperProvider } from 'react-native-paper';
 import { darkTheme, lightTheme, navigationTheme } from '@/constants/theme';
 import { ThemePreferenceProvider, useThemePreference } from '@/contexts/ThemePreference';
 import { registerServiceWorker } from '@/lib/registerServiceWorker';
+import { applyWebScrollbars } from '@/lib/webScrollbars';
 
 export default function RootLayout() {
   useEffect(registerServiceWorker, []);
@@ -20,6 +21,8 @@ export default function RootLayout() {
 
 function ThemedApp() {
   const theme = useThemePreference().isDark ? darkTheme : lightTheme;
+
+  useEffect(() => applyWebScrollbars(theme.colors.outlineVariant, theme.colors.outline), [theme]);
 
   return (
     <PaperProvider theme={theme}>
