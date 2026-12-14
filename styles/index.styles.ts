@@ -6,6 +6,19 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 20,
     gap: 16,
+    width: '100%',
+    maxWidth: 960,
+    alignSelf: 'center',
+  },
+  cards: {
+    gap: 16,
+  },
+  cardsWide: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+  cardWide: {
+    flex: 1,
   },
   hero: {
     alignItems: 'center',
@@ -21,7 +34,7 @@ export const styles = StyleSheet.create({
   },
   subtitle: {
     textAlign: 'center',
-    maxWidth: 320,
+    maxWidth: 420,
   },
   card: {
     borderRadius: 16,

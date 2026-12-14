@@ -6,6 +6,7 @@ import { Button, Card, HelperText, IconButton, SegmentedButtons, Switch, Text, T
 import ScreenHeader from '@/components/ScreenHeader';
 import { TEXTS } from '@/constants/texts';
 import { useAppTheme } from '@/constants/theme';
+import { useResponsive } from '@/hooks/useResponsive';
 import {
   annualToMonthlyRate,
   hasCosts,
@@ -62,6 +63,7 @@ const newExtra = (extra?: Partial<Omit<ExtraDraft, 'key'>>): ExtraDraft => ({
 export default function LoanFormScreen() {
   const router = useRouter();
   const theme = useAppTheme();
+  const { isWide } = useResponsive();
   const initial = parseLoanParams(useLocalSearchParams<LoanParams>());
 
   const [system, setSystem] = useState<AmortizationSystem>(initial?.system ?? 'sac');
@@ -154,300 +156,328 @@ export default function LoanFormScreen() {
     return <HelperText type="info" visible={!!hint}>{hint ?? ' '}</HelperText>;
   };
 
+  const mainSection = (
+    <>
+      <Text variant="titleMedium" style={styles.sectionTitle}>{TEXTS.AMORTIZATION_SYSTEM}</Text>
+      <SegmentedButtons
+        value={system}
+        onValueChange={(value) => setSystem(value as AmortizationSystem)}
+        buttons={[
+          { value: 'sac', label: TEXTS.AMORTIZATION_SAC, icon: 'trending-down' },
+          { value: 'price', label: TEXTS.AMORTIZATION_PRICE, icon: 'trending-neutral' },
+        ]}
+      />
+      <Text variant="bodySmall" style={[styles.systemDescription, { color: theme.colors.onSurfaceVariant }]}>
+        {system === 'sac' ? TEXTS.AMORTIZATION_SAC_DESCRIPTION : TEXTS.AMORTIZATION_PRICE_DESCRIPTION}
+      </Text>
+  
+      <TextInput
+        mode="outlined"
+        label={TEXTS.LOAN_FORM_PROPERTY_VALUE}
+        placeholder="R$ 500.000"
+        keyboardType="number-pad"
+        returnKeyType="next"
+        value={propertyText}
+        onChangeText={(text) => setPropertyText(maskCurrency(text))}
+        onSubmitEditing={() => downPaymentRef.current?.focus()}
+        error={!!errors.propertyValue}
+        left={<TextInput.Icon icon="home-outline" />}
+        style={styles.field}
+      />
+      {helper('propertyValue')}
+  
+      <TextInput
+        ref={downPaymentRef}
+        mode="outlined"
+        label={TEXTS.LOAN_FORM_DOWN_PAYMENT}
+        placeholder="R$ 100.000"
+        keyboardType="number-pad"
+        returnKeyType="next"
+        value={downPaymentText}
+        onChangeText={(text) => setDownPaymentText(maskCurrency(text))}
+        onSubmitEditing={() => rateRef.current?.focus()}
+        error={!!errors.downPayment}
+        left={<TextInput.Icon icon="cash" />}
+        style={styles.field}
+      />
+      {helper(
+        'downPayment',
+        input.propertyValue > 0 && input.downPayment > 0
+          ? TEXTS.LOAN_FORM_DOWN_PAYMENT_HINT(formatPercent(downPaymentRatio, 1))
+          : undefined,
+        input.propertyValue > 0 && downPaymentText !== '' && isLowDownPayment(input)
+          ? TEXTS.LOAN_FORM_LOW_DOWN_PAYMENT
+          : undefined,
+      )}
+  
+      <TextInput
+        ref={rateRef}
+        mode="outlined"
+        label={TEXTS.LOAN_FORM_INTEREST_RATE}
+        placeholder="10,5"
+        keyboardType="decimal-pad"
+        returnKeyType="next"
+        value={rateText}
+        onChangeText={(text) => setRateText(maskRate(text))}
+        onSubmitEditing={() => yearsRef.current?.focus()}
+        error={!!errors.annualRate}
+        left={<TextInput.Icon icon="percent-outline" />}
+        right={<TextInput.Affix text={TEXTS.LOAN_FORM_RATE_SUFFIX} />}
+        style={styles.field}
+      />
+      {helper(
+        'annualRate',
+        input.annualRate > 0
+          ? TEXTS.LOAN_FORM_RATE_HINT(formatPercent(annualToMonthlyRate(input.annualRate) * 100, 4))
+          : undefined,
+      )}
+  
+      <TextInput
+        ref={yearsRef}
+        mode="outlined"
+        label={TEXTS.LOAN_FORM_LOAN_TERM}
+        placeholder="30"
+        keyboardType="number-pad"
+        returnKeyType="done"
+        value={yearsText}
+        onChangeText={(text) => setYearsText(maskInteger(text, 2))}
+        onSubmitEditing={handleCalculate}
+        error={!!errors.years}
+        left={<TextInput.Icon icon="calendar-month-outline" />}
+        right={<TextInput.Affix text={TEXTS.LOAN_FORM_TERM_SUFFIX} />}
+        style={styles.field}
+      />
+      {helper('years', input.years > 0 ? TEXTS.LOAN_FORM_TERM_HINT(input.years * 12) : undefined)}
+    </>
+  );
+
+  const optionalSections = (
+    <>
+      <Card mode="outlined" style={styles.costsCard}>
+        <Card.Content>
+          <View style={styles.costsHeader}>
+            <View style={styles.costsHeaderText}>
+              <Text variant="titleMedium">{TEXTS.LOAN_FORM_COSTS_TITLE}</Text>
+              <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                {TEXTS.LOAN_FORM_COSTS_DESCRIPTION}
+              </Text>
+            </View>
+            <Switch
+              value={costsEnabled}
+              onValueChange={setCostsEnabled}
+              accessibilityLabel={TEXTS.LOAN_FORM_COSTS_TITLE}
+            />
+          </View>
+  
+          {costsEnabled && (
+            <View style={styles.costsFields}>
+              <Text variant="bodySmall" style={[styles.costsNote, { color: theme.colors.onSurfaceVariant }]}>
+                {TEXTS.LOAN_FORM_COSTS_NOTE}
+              </Text>
+  
+              <TextInput
+                mode="outlined"
+                label={TEXTS.LOAN_FORM_MIP}
+                keyboardType="decimal-pad"
+                returnKeyType="next"
+                value={mipText}
+                onChangeText={(text) => setMipText(maskRate(text, COST_RATE_DECIMALS))}
+                onSubmitEditing={() => dfiRef.current?.focus()}
+                error={!!errors.mipRate}
+                right={<TextInput.Affix text={TEXTS.LOAN_FORM_MONTHLY_SUFFIX} />}
+                style={styles.field}
+              />
+              {helper('mipRate', TEXTS.LOAN_FORM_MIP_HINT)}
+  
+              <TextInput
+                ref={dfiRef}
+                mode="outlined"
+                label={TEXTS.LOAN_FORM_DFI}
+                keyboardType="decimal-pad"
+                returnKeyType="next"
+                value={dfiText}
+                onChangeText={(text) => setDfiText(maskRate(text, COST_RATE_DECIMALS))}
+                onSubmitEditing={() => adminFeeRef.current?.focus()}
+                error={!!errors.dfiRate}
+                right={<TextInput.Affix text={TEXTS.LOAN_FORM_MONTHLY_SUFFIX} />}
+                style={styles.field}
+              />
+              {helper('dfiRate', TEXTS.LOAN_FORM_DFI_HINT)}
+  
+              <TextInput
+                ref={adminFeeRef}
+                mode="outlined"
+                label={TEXTS.LOAN_FORM_ADMIN_FEE}
+                keyboardType="number-pad"
+                returnKeyType="next"
+                value={adminFeeText}
+                onChangeText={(text) => setAdminFeeText(maskCurrency(text))}
+                onSubmitEditing={() => trRef.current?.focus()}
+                error={!!errors.adminFee}
+                right={<TextInput.Affix text={TEXTS.LOAN_FORM_FEE_SUFFIX} />}
+                style={styles.field}
+              />
+              {helper('adminFee', TEXTS.LOAN_FORM_ADMIN_FEE_HINT)}
+  
+              <TextInput
+                ref={trRef}
+                mode="outlined"
+                label={TEXTS.LOAN_FORM_TR}
+                keyboardType="decimal-pad"
+                returnKeyType="done"
+                value={trText}
+                onChangeText={(text) => setTrText(maskRate(text, COST_RATE_DECIMALS))}
+                onSubmitEditing={handleCalculate}
+                error={!!errors.trRate}
+                right={<TextInput.Affix text={TEXTS.LOAN_FORM_MONTHLY_SUFFIX} />}
+                style={styles.field}
+              />
+              {helper('trRate', TEXTS.LOAN_FORM_TR_HINT)}
+            </View>
+          )}
+        </Card.Content>
+      </Card>
+  
+      <Card mode="outlined" style={styles.costsCard}>
+        <Card.Content>
+          <View style={styles.costsHeader}>
+            <View style={styles.costsHeaderText}>
+              <Text variant="titleMedium">{TEXTS.LOAN_FORM_EXTRA_TITLE}</Text>
+              <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                {TEXTS.LOAN_FORM_EXTRA_DESCRIPTION}
+              </Text>
+            </View>
+            <Switch
+              value={extrasEnabled}
+              onValueChange={setExtrasEnabled}
+              accessibilityLabel={TEXTS.LOAN_FORM_EXTRA_TITLE}
+            />
+          </View>
+  
+          {extrasEnabled && (
+            <View style={styles.costsFields}>
+              <SegmentedButtons
+                value={extraMode}
+                onValueChange={(value) => setExtraMode(value as PrepaymentMode)}
+                buttons={[
+                  { value: 'term', label: TEXTS.LOAN_FORM_EXTRA_MODE_TERM },
+                  { value: 'payment', label: TEXTS.LOAN_FORM_EXTRA_MODE_PAYMENT },
+                ]}
+              />
+              <Text variant="bodySmall" style={[styles.systemDescription, { color: theme.colors.onSurfaceVariant, marginBottom: 0 }]}>
+                {extraMode === 'term' ? TEXTS.LOAN_FORM_EXTRA_MODE_TERM_HINT : TEXTS.LOAN_FORM_EXTRA_MODE_PAYMENT_HINT}
+              </Text>
+  
+              {extras.map((extra, index) => {
+                const error = errors.extras?.[index];
+                return (
+                  <View key={extra.key} style={[styles.extraItem, { borderTopColor: theme.colors.outlineVariant }]}>
+                    <View style={styles.extraRow}>
+                      <TextInput
+                        mode="outlined"
+                        label={TEXTS.LOAN_FORM_EXTRA_AMOUNT}
+                        placeholder="R$ 10.000"
+                        keyboardType="number-pad"
+                        value={extra.amountText}
+                        onChangeText={(text) => updateExtra(extra.key, { amountText: maskCurrency(text) })}
+                        error={!!error}
+                        style={styles.extraAmount}
+                      />
+                      <TextInput
+                        mode="outlined"
+                        label={TEXTS.LOAN_FORM_EXTRA_MONTH(extra.frequency)}
+                        keyboardType="number-pad"
+                        value={extra.monthText}
+                        onChangeText={(text) => updateExtra(extra.key, { monthText: maskInteger(text, 3) })}
+                        error={!!error}
+                        style={styles.extraMonth}
+                      />
+                    </View>
+                    <View style={styles.extraItemHeader}>
+                      <SegmentedButtons
+                        value={extra.frequency}
+                        onValueChange={(value) => updateExtra(extra.key, { frequency: value as ExtraFrequency })}
+                        density="small"
+                        style={styles.extraFrequency}
+                        buttons={[
+                          { value: 'once', label: TEXTS.LOAN_FORM_EXTRA_ONCE },
+                          { value: 'monthly', label: TEXTS.LOAN_FORM_EXTRA_MONTHLY },
+                          { value: 'yearly', label: TEXTS.LOAN_FORM_EXTRA_YEARLY },
+                        ]}
+                      />
+                      <IconButton
+                        icon="delete-outline"
+                        iconColor={theme.colors.error}
+                        onPress={() => removeExtra(extra.key)}
+                        accessibilityLabel={TEXTS.LOAN_FORM_EXTRA_REMOVE}
+                      />
+                    </View>
+                    {error ? (
+                      <HelperText type="error">{error}</HelperText>
+                    ) : (
+                      index === 0 && <HelperText type="info">{TEXTS.LOAN_FORM_EXTRA_MONTH_HINT}</HelperText>
+                    )}
+                  </View>
+                );
+              })}
+  
+              {extras.length < LIMITS.maxExtraPayments && (
+                <Button icon="plus" mode="text" onPress={addExtra} style={styles.extraAdd}>
+                  {TEXTS.LOAN_FORM_EXTRA_ADD}
+                </Button>
+              )}
+            </View>
+          )}
+        </Card.Content>
+      </Card>
+    </>
+  );
+
+  const footer = (
+    <>
+      <Card mode="contained" style={[styles.financedCard, { backgroundColor: theme.colors.secondaryContainer }]}>
+        <Card.Content style={styles.financedRow}>
+          <Text variant="bodyLarge" style={{ color: theme.colors.onSecondaryContainer }}>
+            {TEXTS.LOAN_FORM_FINANCED}
+          </Text>
+          <Text variant="titleLarge" style={{ color: theme.colors.onSecondaryContainer }}>
+            {formatBRL(financed)}
+          </Text>
+        </Card.Content>
+      </Card>
+  
+      <Button
+        mode="contained"
+        icon="calculator-variant"
+        onPress={handleCalculate}
+        style={styles.button}
+        contentStyle={styles.buttonContent}
+      >
+        {TEXTS.LOAN_FORM_CALCULATE}
+      </Button>
+    </>
+  );
+
   return (
     <>
       <ScreenHeader title={TEXTS.LOAN_FORM_TITLE} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-          <Text variant="titleMedium" style={styles.sectionTitle}>{TEXTS.AMORTIZATION_SYSTEM}</Text>
-          <SegmentedButtons
-            value={system}
-            onValueChange={(value) => setSystem(value as AmortizationSystem)}
-            buttons={[
-              { value: 'sac', label: TEXTS.AMORTIZATION_SAC, icon: 'trending-down' },
-              { value: 'price', label: TEXTS.AMORTIZATION_PRICE, icon: 'trending-neutral' },
-            ]}
-          />
-          <Text variant="bodySmall" style={[styles.systemDescription, { color: theme.colors.onSurfaceVariant }]}>
-            {system === 'sac' ? TEXTS.AMORTIZATION_SAC_DESCRIPTION : TEXTS.AMORTIZATION_PRICE_DESCRIPTION}
-          </Text>
-
-          <TextInput
-            mode="outlined"
-            label={TEXTS.LOAN_FORM_PROPERTY_VALUE}
-            placeholder="R$ 500.000"
-            keyboardType="number-pad"
-            returnKeyType="next"
-            value={propertyText}
-            onChangeText={(text) => setPropertyText(maskCurrency(text))}
-            onSubmitEditing={() => downPaymentRef.current?.focus()}
-            error={!!errors.propertyValue}
-            left={<TextInput.Icon icon="home-outline" />}
-            style={styles.field}
-          />
-          {helper('propertyValue')}
-
-          <TextInput
-            ref={downPaymentRef}
-            mode="outlined"
-            label={TEXTS.LOAN_FORM_DOWN_PAYMENT}
-            placeholder="R$ 100.000"
-            keyboardType="number-pad"
-            returnKeyType="next"
-            value={downPaymentText}
-            onChangeText={(text) => setDownPaymentText(maskCurrency(text))}
-            onSubmitEditing={() => rateRef.current?.focus()}
-            error={!!errors.downPayment}
-            left={<TextInput.Icon icon="cash" />}
-            style={styles.field}
-          />
-          {helper(
-            'downPayment',
-            input.propertyValue > 0 && input.downPayment > 0
-              ? TEXTS.LOAN_FORM_DOWN_PAYMENT_HINT(formatPercent(downPaymentRatio, 1))
-              : undefined,
-            input.propertyValue > 0 && downPaymentText !== '' && isLowDownPayment(input)
-              ? TEXTS.LOAN_FORM_LOW_DOWN_PAYMENT
-              : undefined,
-          )}
-
-          <TextInput
-            ref={rateRef}
-            mode="outlined"
-            label={TEXTS.LOAN_FORM_INTEREST_RATE}
-            placeholder="10,5"
-            keyboardType="decimal-pad"
-            returnKeyType="next"
-            value={rateText}
-            onChangeText={(text) => setRateText(maskRate(text))}
-            onSubmitEditing={() => yearsRef.current?.focus()}
-            error={!!errors.annualRate}
-            left={<TextInput.Icon icon="percent-outline" />}
-            right={<TextInput.Affix text={TEXTS.LOAN_FORM_RATE_SUFFIX} />}
-            style={styles.field}
-          />
-          {helper(
-            'annualRate',
-            input.annualRate > 0
-              ? TEXTS.LOAN_FORM_RATE_HINT(formatPercent(annualToMonthlyRate(input.annualRate) * 100, 4))
-              : undefined,
-          )}
-
-          <TextInput
-            ref={yearsRef}
-            mode="outlined"
-            label={TEXTS.LOAN_FORM_LOAN_TERM}
-            placeholder="30"
-            keyboardType="number-pad"
-            returnKeyType="done"
-            value={yearsText}
-            onChangeText={(text) => setYearsText(maskInteger(text, 2))}
-            onSubmitEditing={handleCalculate}
-            error={!!errors.years}
-            left={<TextInput.Icon icon="calendar-month-outline" />}
-            right={<TextInput.Affix text={TEXTS.LOAN_FORM_TERM_SUFFIX} />}
-            style={styles.field}
-          />
-          {helper('years', input.years > 0 ? TEXTS.LOAN_FORM_TERM_HINT(input.years * 12) : undefined)}
-
-          <Card mode="outlined" style={styles.costsCard}>
-            <Card.Content>
-              <View style={styles.costsHeader}>
-                <View style={styles.costsHeaderText}>
-                  <Text variant="titleMedium">{TEXTS.LOAN_FORM_COSTS_TITLE}</Text>
-                  <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                    {TEXTS.LOAN_FORM_COSTS_DESCRIPTION}
-                  </Text>
-                </View>
-                <Switch
-                  value={costsEnabled}
-                  onValueChange={setCostsEnabled}
-                  accessibilityLabel={TEXTS.LOAN_FORM_COSTS_TITLE}
-                />
+          {isWide ? (
+            <View style={styles.columns}>
+              <View style={styles.column}>
+                {mainSection}
+                {footer}
               </View>
-
-              {costsEnabled && (
-                <View style={styles.costsFields}>
-                  <Text variant="bodySmall" style={[styles.costsNote, { color: theme.colors.onSurfaceVariant }]}>
-                    {TEXTS.LOAN_FORM_COSTS_NOTE}
-                  </Text>
-
-                  <TextInput
-                    mode="outlined"
-                    label={TEXTS.LOAN_FORM_MIP}
-                    keyboardType="decimal-pad"
-                    returnKeyType="next"
-                    value={mipText}
-                    onChangeText={(text) => setMipText(maskRate(text, COST_RATE_DECIMALS))}
-                    onSubmitEditing={() => dfiRef.current?.focus()}
-                    error={!!errors.mipRate}
-                    right={<TextInput.Affix text={TEXTS.LOAN_FORM_MONTHLY_SUFFIX} />}
-                    style={styles.field}
-                  />
-                  {helper('mipRate', TEXTS.LOAN_FORM_MIP_HINT)}
-
-                  <TextInput
-                    ref={dfiRef}
-                    mode="outlined"
-                    label={TEXTS.LOAN_FORM_DFI}
-                    keyboardType="decimal-pad"
-                    returnKeyType="next"
-                    value={dfiText}
-                    onChangeText={(text) => setDfiText(maskRate(text, COST_RATE_DECIMALS))}
-                    onSubmitEditing={() => adminFeeRef.current?.focus()}
-                    error={!!errors.dfiRate}
-                    right={<TextInput.Affix text={TEXTS.LOAN_FORM_MONTHLY_SUFFIX} />}
-                    style={styles.field}
-                  />
-                  {helper('dfiRate', TEXTS.LOAN_FORM_DFI_HINT)}
-
-                  <TextInput
-                    ref={adminFeeRef}
-                    mode="outlined"
-                    label={TEXTS.LOAN_FORM_ADMIN_FEE}
-                    keyboardType="number-pad"
-                    returnKeyType="next"
-                    value={adminFeeText}
-                    onChangeText={(text) => setAdminFeeText(maskCurrency(text))}
-                    onSubmitEditing={() => trRef.current?.focus()}
-                    error={!!errors.adminFee}
-                    right={<TextInput.Affix text={TEXTS.LOAN_FORM_FEE_SUFFIX} />}
-                    style={styles.field}
-                  />
-                  {helper('adminFee', TEXTS.LOAN_FORM_ADMIN_FEE_HINT)}
-
-                  <TextInput
-                    ref={trRef}
-                    mode="outlined"
-                    label={TEXTS.LOAN_FORM_TR}
-                    keyboardType="decimal-pad"
-                    returnKeyType="done"
-                    value={trText}
-                    onChangeText={(text) => setTrText(maskRate(text, COST_RATE_DECIMALS))}
-                    onSubmitEditing={handleCalculate}
-                    error={!!errors.trRate}
-                    right={<TextInput.Affix text={TEXTS.LOAN_FORM_MONTHLY_SUFFIX} />}
-                    style={styles.field}
-                  />
-                  {helper('trRate', TEXTS.LOAN_FORM_TR_HINT)}
-                </View>
-              )}
-            </Card.Content>
-          </Card>
-
-          <Card mode="outlined" style={styles.costsCard}>
-            <Card.Content>
-              <View style={styles.costsHeader}>
-                <View style={styles.costsHeaderText}>
-                  <Text variant="titleMedium">{TEXTS.LOAN_FORM_EXTRA_TITLE}</Text>
-                  <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                    {TEXTS.LOAN_FORM_EXTRA_DESCRIPTION}
-                  </Text>
-                </View>
-                <Switch
-                  value={extrasEnabled}
-                  onValueChange={setExtrasEnabled}
-                  accessibilityLabel={TEXTS.LOAN_FORM_EXTRA_TITLE}
-                />
-              </View>
-
-              {extrasEnabled && (
-                <View style={styles.costsFields}>
-                  <SegmentedButtons
-                    value={extraMode}
-                    onValueChange={(value) => setExtraMode(value as PrepaymentMode)}
-                    buttons={[
-                      { value: 'term', label: TEXTS.LOAN_FORM_EXTRA_MODE_TERM },
-                      { value: 'payment', label: TEXTS.LOAN_FORM_EXTRA_MODE_PAYMENT },
-                    ]}
-                  />
-                  <Text variant="bodySmall" style={[styles.systemDescription, { color: theme.colors.onSurfaceVariant, marginBottom: 0 }]}>
-                    {extraMode === 'term' ? TEXTS.LOAN_FORM_EXTRA_MODE_TERM_HINT : TEXTS.LOAN_FORM_EXTRA_MODE_PAYMENT_HINT}
-                  </Text>
-
-                  {extras.map((extra, index) => {
-                    const error = errors.extras?.[index];
-                    return (
-                      <View key={extra.key} style={[styles.extraItem, { borderTopColor: theme.colors.outlineVariant }]}>
-                        <View style={styles.extraRow}>
-                          <TextInput
-                            mode="outlined"
-                            label={TEXTS.LOAN_FORM_EXTRA_AMOUNT}
-                            placeholder="R$ 10.000"
-                            keyboardType="number-pad"
-                            value={extra.amountText}
-                            onChangeText={(text) => updateExtra(extra.key, { amountText: maskCurrency(text) })}
-                            error={!!error}
-                            style={styles.extraAmount}
-                          />
-                          <TextInput
-                            mode="outlined"
-                            label={TEXTS.LOAN_FORM_EXTRA_MONTH(extra.frequency)}
-                            keyboardType="number-pad"
-                            value={extra.monthText}
-                            onChangeText={(text) => updateExtra(extra.key, { monthText: maskInteger(text, 3) })}
-                            error={!!error}
-                            style={styles.extraMonth}
-                          />
-                        </View>
-                        <View style={styles.extraItemHeader}>
-                          <SegmentedButtons
-                            value={extra.frequency}
-                            onValueChange={(value) => updateExtra(extra.key, { frequency: value as ExtraFrequency })}
-                            density="small"
-                            style={styles.extraFrequency}
-                            buttons={[
-                              { value: 'once', label: TEXTS.LOAN_FORM_EXTRA_ONCE },
-                              { value: 'monthly', label: TEXTS.LOAN_FORM_EXTRA_MONTHLY },
-                              { value: 'yearly', label: TEXTS.LOAN_FORM_EXTRA_YEARLY },
-                            ]}
-                          />
-                          <IconButton
-                            icon="delete-outline"
-                            iconColor={theme.colors.error}
-                            onPress={() => removeExtra(extra.key)}
-                            accessibilityLabel={TEXTS.LOAN_FORM_EXTRA_REMOVE}
-                          />
-                        </View>
-                        {error ? (
-                          <HelperText type="error">{error}</HelperText>
-                        ) : (
-                          index === 0 && <HelperText type="info">{TEXTS.LOAN_FORM_EXTRA_MONTH_HINT}</HelperText>
-                        )}
-                      </View>
-                    );
-                  })}
-
-                  {extras.length < LIMITS.maxExtraPayments && (
-                    <Button icon="plus" mode="text" onPress={addExtra} style={styles.extraAdd}>
-                      {TEXTS.LOAN_FORM_EXTRA_ADD}
-                    </Button>
-                  )}
-                </View>
-              )}
-            </Card.Content>
-          </Card>
-
-          <Card mode="contained" style={[styles.financedCard, { backgroundColor: theme.colors.secondaryContainer }]}>
-            <Card.Content style={styles.financedRow}>
-              <Text variant="bodyLarge" style={{ color: theme.colors.onSecondaryContainer }}>
-                {TEXTS.LOAN_FORM_FINANCED}
-              </Text>
-              <Text variant="titleLarge" style={{ color: theme.colors.onSecondaryContainer }}>
-                {formatBRL(financed)}
-              </Text>
-            </Card.Content>
-          </Card>
-
-          <Button
-            mode="contained"
-            icon="calculator-variant"
-            onPress={handleCalculate}
-            style={styles.button}
-            contentStyle={styles.buttonContent}
-          >
-            {TEXTS.LOAN_FORM_CALCULATE}
-          </Button>
+              <View style={styles.column}>{optionalSections}</View>
+            </View>
+          ) : (
+            <>
+              {mainSection}
+              {optionalSections}
+              {footer}
+            </>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </>
