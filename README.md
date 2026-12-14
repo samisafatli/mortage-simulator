@@ -82,3 +82,6 @@ Installment $= $ amortization $+ J_k +$ MIP $+$ DFI $+$ admin fee.
 - *Reduce installment*: amortization keeps being recomputed on the balance and remaining months, so the next installments drop and the term stays.
 - *Reduce term*: the original contract (without extras) runs alongside; SAC keeps its amortization and Price keeps its installment, so the balance reaches zero earlier.
 
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
