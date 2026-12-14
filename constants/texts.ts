@@ -178,6 +178,10 @@ export const TEXTS = {
 
     // Botões
     BUTTON_BACK: "Voltar",
+    THEME_TITLE: "Tema",
+    THEME_SYSTEM: "Automático (sistema)",
+    THEME_LIGHT: "Claro",
+    THEME_DARK: "Escuro",
     BUTTON_CANCEL: "Cancelar",
     BUTTON_DELETE: "Excluir",
     BUTTON_START: "Começar",

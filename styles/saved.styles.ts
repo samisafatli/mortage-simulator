@@ -20,7 +20,7 @@ export const styles = StyleSheet.create({
         paddingHorizontal: 6,
     },
     card: {
-        borderRadius: 16,
+        borderRadius: 20,
     },
     cardHeader: {
         flexDirection: 'row',

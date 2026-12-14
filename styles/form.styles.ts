@@ -77,7 +77,7 @@ export const styles = StyleSheet.create({
     financedCard: {
         marginTop: 8,
         marginBottom: 20,
-        borderRadius: 16,
+        borderRadius: 20,
     },
     financedRow: {
         flexDirection: 'row',
