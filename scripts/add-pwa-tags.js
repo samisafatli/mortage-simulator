@@ -14,6 +14,18 @@ const { themeColor, description, name } = appJson.expo.web;
 // Endereço público, usado nas prévias de link (WhatsApp, redes sociais), que exigem URL absoluta.
 const siteUrl = process.env.SITE_URL ?? 'https://amortizamais.samisafatli.com';
 
+// Evita a "piscada" ao abrir: o HTML pré-gerado sai sempre no tema claro e no layout
+// de celular. Antes de pintar, este script escolhe a cor de fundo do tema certo
+// (preferência salva no app ou a do sistema) e esconde o conteúdo até o app avisar
+// que já renderizou com o tema e o layout certos (lib/webBoot.ts). Se o JavaScript
+// falhar, o conteúdo aparece de qualquer jeito depois de 4 s.
+const BOOT_LIGHT = '#F3F5FA';
+const BOOT_DARK = '#111318';
+const bootTags = [
+  `<style id="boot-style">html,body{background:${BOOT_LIGHT}}html[data-theme="dark"],html[data-theme="dark"] body{background:${BOOT_DARK}}#root{opacity:0}html.app-ready #root{opacity:1}</style>`,
+  '<script>(function(){var d=document.documentElement;try{var p=localStorage.getItem("themePreference");var dark=p==="dark"||(p!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);d.setAttribute("data-theme",dark?"dark":"light")}catch(e){}setTimeout(function(){d.classList.add("app-ready")},4000)})();</script>',
+].join('');
+
 const tags = [
   `<meta name="description" content="${description}"/>`,
   `<meta name="theme-color" content="${themeColor}"/>`,
@@ -46,7 +58,7 @@ for (const file of htmlFiles(dist)) {
   const html = fs.readFileSync(file, 'utf8');
   if (html.includes('rel="manifest"')) continue;
   if (!html.includes('</head>')) throw new Error(`Sem </head>: ${file}`);
-  fs.writeFileSync(file, html.replace('</head>', `${tags}</head>`).replace('<html lang="en">', '<html lang="pt-BR">'));
+  fs.writeFileSync(file, html.replace('<head>', `<head>${bootTags}`).replace('</head>', `${tags}</head>`).replace('<html lang="en">', '<html lang="pt-BR">'));
   count++;
 }
 console.log(`PWA: tags adicionadas em ${count} páginas.`);

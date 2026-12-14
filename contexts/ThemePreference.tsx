@@ -13,6 +13,8 @@ type ThemePreferenceValue = {
   setPreference: (preference: ThemePreference) => void;
   /** Tema efetivo depois de resolver "sistema". */
   isDark: boolean;
+  /** true depois de ler a preferência salva (antes disso o tema pode trocar). */
+  ready: boolean;
 };
 
 const ThemePreferenceContext = createContext<ThemePreferenceValue | null>(null);
@@ -20,6 +22,7 @@ const ThemePreferenceContext = createContext<ThemePreferenceValue | null>(null);
 export function ThemePreferenceProvider({ children }: Readonly<{ children: ReactNode }>) {
   const systemScheme = useColorScheme();
   const [preference, setPreferenceState] = useState<ThemePreference>('system');
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
@@ -28,7 +31,8 @@ export function ThemePreferenceProvider({ children }: Readonly<{ children: React
           setPreferenceState(stored as ThemePreference);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setReady(true));
   }, []);
 
   const setPreference = useCallback((next: ThemePreference) => {
@@ -38,7 +42,10 @@ export function ThemePreferenceProvider({ children }: Readonly<{ children: React
 
   const isDark = preference === 'system' ? systemScheme === 'dark' : preference === 'dark';
 
-  const value = useMemo(() => ({ preference, setPreference, isDark }), [preference, setPreference, isDark]);
+  const value = useMemo(
+    () => ({ preference, setPreference, isDark, ready }),
+    [preference, setPreference, isDark, ready],
+  );
   return <ThemePreferenceContext.Provider value={value}>{children}</ThemePreferenceContext.Provider>;
 }
 
