@@ -40,6 +40,18 @@ npm install
 npm start          # then open in Expo Go, an Android emulator or the iOS simulator
 ```
 
+### Web app (PWA)
+
+The web version is published at `/projects/amortiza` (set in `app.json` → `experiments.baseUrl`, mirrored in `constants/web.ts`). It is installable ("Add to Home screen") and works offline through a service worker.
+
+```sh
+npm run build:web   # static export to dist/ + PWA tags (manifest, icons, theme color)
+```
+
+Upload the contents of `dist/` to the site so that `dist/index.html` is served at `https://<site>/projects/amortiza/`. The host must serve `loan/form.html` for `/projects/amortiza/loan/form` (clean URLs); Vercel, Netlify, Cloudflare Pages and GitHub Pages do this by default.
+
+PWA files live in `public/` (`manifest.json`, `sw.js`, `icons/`).
+
 Other scripts:
 
 | Script              | What it does                     |
@@ -49,6 +61,7 @@ Other scripts:
 | `npm run typecheck` | TypeScript check                 |
 | `npm run lint`      | ESLint                           |
 | `npm run build`     | Production build with EAS        |
+| `npm run build:web` | Static web build (PWA) in `dist/` |
 
 ## Calculation
 
