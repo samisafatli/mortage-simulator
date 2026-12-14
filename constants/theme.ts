@@ -11,6 +11,8 @@ type AppColors = MD3Theme['colors'] & {
   onHero: string;
   onHeroMuted: string;
   heroChip: string;
+  /** Verde-água da marca: o "+" do nome e detalhes de destaque. */
+  brandAccent: string;
 };
 
 export type AppTheme = MD3Theme & { colors: AppColors };
@@ -41,6 +43,7 @@ export const lightTheme: AppTheme = {
     onHero: '#FFFFFF',
     onHeroMuted: 'rgba(255,255,255,0.78)',
     heroChip: 'rgba(255,255,255,0.16)',
+    brandAccent: '#0F9F8C',
   },
 };
 
@@ -70,6 +73,7 @@ export const darkTheme: AppTheme = {
     onHero: '#F2F5FF',
     onHeroMuted: 'rgba(242,245,255,0.75)',
     heroChip: 'rgba(255,255,255,0.12)',
+    brandAccent: '#2DD4BF',
   },
 };
 

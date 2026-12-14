@@ -10,6 +10,7 @@ import {
   type ExtraPayment,
   type LoanInput,
 } from './amortization';
+import { logoSvg } from './brand';
 import { formatBRL, formatBRLShort, formatPercent } from './format';
 
 const escapeHtml = (text: string) =>
@@ -198,7 +199,9 @@ export function buildReportHtml(input: LoanInput, generatedAt: Date): string {
   * { box-sizing: border-box; }
   body { font-family: -apple-system, Roboto, "Segoe UI", Arial, sans-serif; color: #1b1b1f; font-size: 11pt; margin: 0; }
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  header { background: #1f4fb3; color: #fff; border-radius: 10px; padding: 14px 18px; margin-bottom: 14px; }
+  header .brand { display: flex; align-items: center; gap: 12px; }
+  header .brand svg { flex-shrink: 0; border-radius: 9px; box-shadow: 0 0 0 1.5px rgba(255,255,255,0.35); }
+  header { background: #1A4FB8; color: #fff; border-radius: 10px; padding: 14px 18px; margin-bottom: 14px; }
   h1 { font-size: 18pt; margin: 0; }
   .subtitle { opacity: 0.85; font-size: 9pt; margin-top: 2px; }
   h2 { font-size: 11pt; margin: 18px 0 6px; color: #1f4fb3; text-transform: uppercase; letter-spacing: 0.04em; page-break-after: avoid; }
@@ -226,8 +229,10 @@ export function buildReportHtml(input: LoanInput, generatedAt: Date): string {
 </head>
 <body>
 <header>
+  <div class="brand">${logoSvg(40, 22)}<div>
   <h1>${escapeHtml(TEXTS.APP_NAME)}</h1>
   <div class="subtitle">${escapeHtml(TEXTS.REPORT_SUBTITLE(date))}</div>
+  </div></div>
 </header>
 ${parts.join('\n')}
 <footer>${escapeHtml(TEXTS.REPORT_DISCLAIMER)}</footer>

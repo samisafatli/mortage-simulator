@@ -32,6 +32,8 @@ export const styles = StyleSheet.create({
     gap: 8,
   },
   logo: {
+    width: 88,
+    height: 88,
     marginBottom: 8,
   },
   title: {
