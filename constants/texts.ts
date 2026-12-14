@@ -40,6 +40,20 @@ export const TEXTS = {
     LOAN_FORM_TR_HINT: "Corrige o saldo devedor todo mês · use 0 se o contrato não tiver TR",
     LOAN_FORM_MONTHLY_SUFFIX: "% a.m.",
     LOAN_FORM_FEE_SUFFIX: "/mês",
+    LOAN_FORM_EXTRA_TITLE: "Amortização extra",
+    LOAN_FORM_EXTRA_DESCRIPTION: "Simule pagamentos além da parcela, como FGTS, 13º ou sobras do mês.",
+    LOAN_FORM_EXTRA_MODE_TERM: "Reduzir prazo",
+    LOAN_FORM_EXTRA_MODE_PAYMENT: "Reduzir parcela",
+    LOAN_FORM_EXTRA_MODE_TERM_HINT: "Mantém a parcela e termina de pagar antes. Economiza mais juros.",
+    LOAN_FORM_EXTRA_MODE_PAYMENT_HINT: "Mantém o prazo e as próximas parcelas ficam menores.",
+    LOAN_FORM_EXTRA_AMOUNT: "Valor",
+    LOAN_FORM_EXTRA_MONTH: (frequency: string) => (frequency === "once" ? "No mês" : "A partir do mês"),
+    LOAN_FORM_EXTRA_ONCE: "Única",
+    LOAN_FORM_EXTRA_MONTHLY: "Mensal",
+    LOAN_FORM_EXTRA_YEARLY: "Anual",
+    LOAN_FORM_EXTRA_ADD: "Adicionar amortização",
+    LOAN_FORM_EXTRA_REMOVE: "Remover amortização",
+    LOAN_FORM_EXTRA_MONTH_HINT: "1 = mês da primeira parcela",
 
     // Sistemas de amortização
     AMORTIZATION_SYSTEM: "Sistema de amortização",
@@ -73,6 +87,23 @@ export const TEXTS = {
     LOAN_SUMMARY_COSTS_VARIABLE: "Com TR a parcela é recalculada todo mês.",
     LOAN_SUMMARY_TOTAL_PAID: "Total pago",
     LOAN_SUMMARY_AMORTIZATION_SYSTEM: "Sistema",
+    LOAN_SUMMARY_EXTRA: "Amortização extra",
+    LOAN_SUMMARY_EXTRA_TOTAL: "Total em amortizações extras",
+    LOAN_SUMMARY_EXTRA_INTEREST_SAVED: "Juros economizados",
+    LOAN_SUMMARY_EXTRA_TOTAL_SAVED: "Economia total",
+    LOAN_SUMMARY_EXTRA_PAYOFF: "Quitação",
+    LOAN_SUMMARY_EXTRA_TIME_SAVED: "Tempo a menos",
+    LOAN_SUMMARY_EXTRA_NOTE_TERM: "Mantendo a parcela, o financiamento termina antes.",
+    LOAN_SUMMARY_EXTRA_NOTE_PAYMENT: "Mantendo o prazo, as parcelas seguintes ficam menores.",
+    LOAN_SUMMARY_EXTRA_SAVED_NOTE: "Economia inclui juros, seguros, taxas e TR que deixam de ser pagos.",
+    DURATION: (months: number) => {
+        const years = Math.floor(months / 12);
+        const rest = months % 12;
+        const parts = [];
+        if (years > 0) parts.push(`${years} ${years === 1 ? "ano" : "anos"}`);
+        if (rest > 0) parts.push(`${rest} ${rest === 1 ? "mês" : "meses"}`);
+        return parts.join(" e ") || "0 meses";
+    },
     LOAN_SUMMARY_COMPARISON: "SAC x Price",
     LOAN_SUMMARY_COMPARISON_SAVINGS: (value: string) => `Com SAC você paga ${value} a menos de juros.`,
     LOAN_SUMMARY_COMPARISON_FIRST: "1ª parcela",
@@ -121,6 +152,8 @@ export const TEXTS = {
     ERROR_RATE_RANGE: "A taxa deve ser maior que 0% e no máximo 50% ao ano.",
     ERROR_YEARS_RANGE: "O prazo deve ser de 1 a 40 anos.",
     ERROR_COST_RATE_RANGE: "Informe um valor entre 0% e 1% ao mês.",
+    ERROR_EXTRA_AMOUNT: "Informe um valor maior que zero e até o valor financiado.",
+    ERROR_EXTRA_MONTH: (months: number) => `O mês deve ser de 1 a ${months}.`,
     ERROR_ADMIN_FEE_RANGE: "A taxa deve ser de R$ 0 a R$ 1.000 por mês.",
 
     // Botões

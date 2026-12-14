@@ -8,7 +8,7 @@ import InfoRow from '@/components/InfoRow';
 import ScreenHeader from '@/components/ScreenHeader';
 import { TEXTS } from '@/constants/texts';
 import { useAppTheme } from '@/constants/theme';
-import { simulateLoan } from '@/lib/amortization';
+import { isFixedPayment, simulateLoan } from '@/lib/amortization';
 import { formatBRL, formatDate, formatPercent } from '@/lib/format';
 import { deleteSimulation, loadSimulations, type SavedSimulation } from '@/lib/simulations';
 import { toLoanParams } from '@/lib/validation';
@@ -130,7 +130,7 @@ function SimulationCard({ simulation, onPress, onDelete }: SimulationCardProps) 
           />
         </View>
         <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-          {input.system === 'price' ? TEXTS.LOAN_SUMMARY_FIXED_PAYMENT : TEXTS.LOAN_SUMMARY_FIRST_PAYMENT}
+          {isFixedPayment(input) ? TEXTS.LOAN_SUMMARY_FIXED_PAYMENT : TEXTS.LOAN_SUMMARY_FIRST_PAYMENT}
         </Text>
         <Text variant="headlineSmall" style={styles.cardValue}>{formatBRL(result.firstPayment)}</Text>
         <Divider style={styles.divider} />

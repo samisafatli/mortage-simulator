@@ -34,6 +34,34 @@ export const styles = StyleSheet.create({
     costsNote: {
         marginBottom: 12,
     },
+    extraItem: {
+        marginTop: 12,
+        paddingTop: 12,
+        borderTopWidth: StyleSheet.hairlineWidth,
+    },
+    extraRow: {
+        flexDirection: 'row',
+        gap: 8,
+    },
+    extraAmount: {
+        flex: 3,
+    },
+    extraMonth: {
+        flex: 2,
+    },
+    extraItemHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        marginTop: 8,
+    },
+    extraFrequency: {
+        flex: 1,
+    },
+    extraAdd: {
+        marginTop: 8,
+        alignSelf: 'flex-start',
+    },
     financedCard: {
         marginTop: 8,
         marginBottom: 20,

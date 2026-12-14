@@ -1,5 +1,14 @@
 import { TEXTS } from '@/constants/texts';
-import { hasCosts, type AmortizationSystem, type LoanCosts, type LoanInput } from './amortization';
+import {
+  hasCosts,
+  hasPrepayment,
+  type AmortizationSystem,
+  type ExtraFrequency,
+  type ExtraPayment,
+  type LoanCosts,
+  type LoanInput,
+  type Prepayment,
+} from './amortization';
 
 export const LIMITS = {
   maxPropertyValue: 100_000_000,
@@ -11,10 +20,14 @@ export const LIMITS = {
   /** Seguros e TR, em % ao mês. */
   maxMonthlyCostRate: 1,
   maxAdminFee: 1_000,
+  maxExtraPayments: 10,
 };
 
 export type LoanField = 'propertyValue' | 'downPayment' | 'annualRate' | 'years' | keyof LoanCosts;
-export type LoanErrors = Partial<Record<LoanField, string>>;
+export type LoanErrors = Partial<Record<LoanField, string>> & {
+  /** Erros das amortizações extras, pelo índice do item. */
+  extras?: Record<number, string>;
+};
 
 export function validateLoanInput(input: LoanInput): LoanErrors {
   const errors: LoanErrors = {};
@@ -51,12 +64,41 @@ export function validateLoanInput(input: LoanInput): LoanErrors {
     }
   }
 
+  if (input.prepayment) {
+    const months = Math.round(input.years * 12);
+    const principal = input.propertyValue - input.downPayment;
+    const extras: Record<number, string> = {};
+    input.prepayment.items.forEach((item, index) => {
+      if (!(item.amount > 0) || item.amount > principal) {
+        extras[index] = TEXTS.ERROR_EXTRA_AMOUNT;
+      } else if (!Number.isInteger(item.month) || item.month < 1 || (months > 0 && item.month > months)) {
+        extras[index] = TEXTS.ERROR_EXTRA_MONTH(months);
+      }
+    });
+    if (Object.keys(extras).length > 0) errors.extras = extras;
+  }
+
   return errors;
 }
 
 export function hasErrors(errors: LoanErrors): boolean {
   return Object.keys(errors).length > 0;
 }
+
+/** Parâmetros de rota que descrevem uma simulação, na ordem usada pelas telas. */
+export const LOAN_PARAM_KEYS = [
+  'propertyValue',
+  'downPayment',
+  'annualRate',
+  'years',
+  'system',
+  'mipRate',
+  'dfiRate',
+  'adminFee',
+  'trRate',
+  'extraMode',
+  'extras',
+] as const satisfies readonly (keyof LoanParams)[];
 
 export function isLowDownPayment(input: Pick<LoanInput, 'propertyValue' | 'downPayment'>): boolean {
   return (
@@ -75,7 +117,27 @@ export type LoanParams = {
   dfiRate?: string;
   adminFee?: string;
   trRate?: string;
+  /** Modo da amortização extra: "term" ou "payment". */
+  extraMode?: string;
+  /** Amortizações extras como "mês:valor:frequência", separadas por vírgula. */
+  extras?: string;
 };
+
+const FREQUENCIES: readonly ExtraFrequency[] = ['once', 'monthly', 'yearly'];
+
+function encodeExtras(items: ExtraPayment[]): string {
+  return items.map((item) => `${item.month}:${item.amount}:${item.frequency}`).join(',');
+}
+
+function decodeExtras(text: string): ExtraPayment[] | null {
+  const items: ExtraPayment[] = [];
+  for (const part of text.split(',')) {
+    const [month, amount, frequency] = part.split(':');
+    if (!FREQUENCIES.includes(frequency as ExtraFrequency)) return null;
+    items.push({ month: Number(month), amount: Number(amount), frequency: frequency as ExtraFrequency });
+  }
+  return items;
+}
 
 const COST_FIELDS = ['mipRate', 'dfiRate', 'adminFee', 'trRate'] as const;
 
@@ -89,6 +151,10 @@ export function toLoanParams(input: LoanInput): LoanParams {
   };
   if (hasCosts(input.costs)) {
     for (const field of COST_FIELDS) params[field] = String(input.costs[field]);
+  }
+  if (hasPrepayment(input.prepayment)) {
+    params.extraMode = input.prepayment.mode;
+    params.extras = encodeExtras(input.prepayment.items);
   }
   return params;
 }
@@ -113,6 +179,13 @@ export function parseLoanParams(params: LoanParams): LoanInput | null {
       COST_FIELDS.map((field) => [field, params[field] ? Number(params[field]) : 0]),
     ) as LoanCosts;
     if (hasCosts(costs)) input.costs = costs;
+  }
+
+  if (params.extras) {
+    const items = decodeExtras(params.extras);
+    if (!items || (params.extraMode !== 'term' && params.extraMode !== 'payment')) return null;
+    const prepayment: Prepayment = { mode: params.extraMode, items };
+    if (hasPrepayment(prepayment)) input.prepayment = prepayment;
   }
 
   return hasErrors(validateLoanInput(input)) ? null : input;

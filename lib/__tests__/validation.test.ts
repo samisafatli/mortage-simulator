@@ -32,6 +32,18 @@ describe('validateLoanInput', () => {
     expect(validateLoanInput({ ...valid, costs: { ...costs, adminFee: 1_001 } }).adminFee).toBeDefined();
   });
 
+  it('valida valor e mês das amortizações extras', () => {
+    const extra = (month: number, amount: number) => ({
+      ...valid,
+      prepayment: { mode: 'term' as const, items: [{ month, amount, frequency: 'once' as const }] },
+    });
+    expect(validateLoanInput(extra(12, 10_000))).toEqual({});
+    expect(validateLoanInput(extra(12, 0)).extras?.[0]).toBeDefined();
+    expect(validateLoanInput(extra(12, 400_001)).extras?.[0]).toBeDefined();
+    expect(validateLoanInput(extra(0, 1_000)).extras?.[0]).toBeDefined();
+    expect(validateLoanInput(extra(361, 1_000)).extras?.[0]).toBeDefined();
+  });
+
   it('rejeita imóvel sem valor', () => {
     expect(validateLoanInput({ ...valid, propertyValue: 0, downPayment: 0 }).propertyValue).toBeDefined();
   });
@@ -58,6 +70,22 @@ describe('parseLoanParams', () => {
     const zero: LoanInput = { ...valid, costs: { mipRate: 0, dfiRate: 0, adminFee: 0, trRate: 0 } };
     expect(toLoanParams(zero).mipRate).toBeUndefined();
     expect(parseLoanParams({ ...toLoanParams(valid), mipRate: '0', adminFee: '0' })).toEqual(valid);
+  });
+
+  it('faz ida e volta com amortizações extras', () => {
+    const withExtras: LoanInput = {
+      ...valid,
+      prepayment: {
+        mode: 'term',
+        items: [
+          { month: 12, amount: 20_000, frequency: 'once' },
+          { month: 1, amount: 500, frequency: 'monthly' },
+        ],
+      },
+    };
+    expect(parseLoanParams(toLoanParams(withExtras))).toEqual(withExtras);
+    expect(parseLoanParams({ ...toLoanParams(withExtras), extraMode: 'x' })).toBeNull();
+    expect(parseLoanParams({ ...toLoanParams(withExtras), extras: '1:100:daily' })).toBeNull();
   });
 
   it('retorna null para parâmetros ausentes ou inválidos', () => {

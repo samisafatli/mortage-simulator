@@ -1,5 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { NO_COSTS, type LoanInput } from './amortization';
+import { hasPrepayment, NO_COSTS, type LoanInput } from './amortization';
+
+/** Representação comparável das amortizações extras ('' quando não há). */
+function prepaymentKey(input: LoanInput): string {
+  if (!hasPrepayment(input.prepayment)) return '';
+  const items = input.prepayment.items.map((item) => `${item.month}:${item.amount}:${item.frequency}`);
+  return `${input.prepayment.mode}|${items.join(',')}`;
+}
 
 const STORAGE_KEY = 'simulations';
 
@@ -69,6 +76,7 @@ export function isSameInput(a: LoanInput, b: LoanInput): boolean {
     costsA.dfiRate === costsB.dfiRate &&
     costsA.adminFee === costsB.adminFee &&
     costsA.trRate === costsB.trRate &&
+    prepaymentKey(a) === prepaymentKey(b) &&
     a.propertyValue === b.propertyValue &&
     a.downPayment === b.downPayment &&
     a.annualRate === b.annualRate &&

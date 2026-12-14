@@ -12,6 +12,9 @@ import { useAppTheme } from '@/constants/theme';
 import {
   groupByYear,
   hasCosts,
+  hasPrepayment,
+  isFixedPayment,
+  prepaymentSavings,
   simulateLoan,
   yearlyBalances,
   type Installment,
@@ -21,7 +24,7 @@ import {
 } from '@/lib/amortization';
 import { formatBRL, formatPercent } from '@/lib/format';
 import { findSimulation, saveSimulation } from '@/lib/simulations';
-import { parseLoanParams, toLoanParams, type LoanParams } from '@/lib/validation';
+import { LOAN_PARAM_KEYS, parseLoanParams, toLoanParams, type LoanParams } from '@/lib/validation';
 import { styles } from '@/styles/summary.styles';
 
 type SummaryParams = LoanParams & { origin?: string };
@@ -40,12 +43,15 @@ const SCROLL_TOP_THRESHOLD = 900;
 
 export default function LoanSummaryScreen() {
   const router = useRouter();
-  const { propertyValue, downPayment, annualRate, years, system, mipRate, dfiRate, adminFee, trRate, origin } =
-    useLocalSearchParams<SummaryParams>();
+  const params = useLocalSearchParams<SummaryParams>();
+  // Chave estável com os parâmetros da simulação, para recalcular só quando eles mudam.
+  const paramsKey = JSON.stringify(LOAN_PARAM_KEYS.map((key) => params[key] ?? ''));
   const input = useMemo(
-    () => parseLoanParams({ propertyValue, downPayment, annualRate, years, system, mipRate, dfiRate, adminFee, trRate }),
-    [propertyValue, downPayment, annualRate, years, system, mipRate, dfiRate, adminFee, trRate],
+    () => parseLoanParams(Object.fromEntries(LOAN_PARAM_KEYS.map((key) => [key, params[key]]))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [paramsKey],
   );
+  const { origin } = params;
 
   if (!input) {
     return (
@@ -166,6 +172,12 @@ function LoanSummary({ input, cameFromForm }: LoanSummaryProps) {
       ...(result.totalCorrection > 0
         ? [`${TEXTS.LOAN_SUMMARY_TOTAL_CORRECTION}: ${formatBRL(result.totalCorrection)}`]
         : []),
+      ...(hasPrepayment(input.prepayment)
+        ? [
+            `${TEXTS.LOAN_SUMMARY_EXTRA_TOTAL}: ${formatBRL(result.totalExtra)}`,
+            `${TEXTS.LOAN_SUMMARY_EXTRA_PAYOFF}: ${TEXTS.DURATION(result.schedule.length)}`,
+          ]
+        : []),
       `${TEXTS.LOAN_SUMMARY_TOTAL_PAID}: ${formatBRL(result.totalPaid)}`,
     ];
     Share.share({ message: TEXTS.LOAN_SUMMARY_SHARE_MESSAGE(lines) }).catch(() => undefined);
@@ -251,8 +263,8 @@ function SummaryHeader({ input, result, results, balances }: SummaryHeaderProps)
   const savings = results.price.totalInterest - results.sac.totalInterest;
   const downPaymentRatio = (input.downPayment / input.propertyValue) * 100;
   const withCosts = hasCosts(input.costs);
-  // Com seguros ou TR a parcela da Price deixa de ser fixa.
-  const fixedPayment = input.system === 'price' && !withCosts;
+  // Com seguros, TR ou extras que reduzem a parcela, a Price deixa de ter parcela fixa.
+  const fixedPayment = isFixedPayment(input);
   const firstInstallment = result.schedule[0];
 
   return (
@@ -299,6 +311,8 @@ function SummaryHeader({ input, result, results, balances }: SummaryHeaderProps)
           <InfoRow label={TEXTS.LOAN_SUMMARY_TOTAL_PAID} value={formatBRL(result.totalPaid)} emphasis />
         </Card.Content>
       </Card>
+
+      {hasPrepayment(input.prepayment) && <ExtraCard input={input} result={result} />}
 
       <Card mode="elevated" style={styles.card}>
         <Card.Content>
@@ -371,6 +385,38 @@ function SummaryHeader({ input, result, results, balances }: SummaryHeaderProps)
         </Card.Content>
       </Card>
     </View>
+  );
+}
+
+type ExtraCardProps = Readonly<{ input: LoanInput; result: LoanResult }>;
+
+function ExtraCard({ input, result }: ExtraCardProps) {
+  const theme = useAppTheme();
+  const savings = useMemo(() => prepaymentSavings(input, result), [input, result]);
+  const muted = { color: theme.colors.onSurfaceVariant };
+
+  return (
+    <Card mode="elevated" style={styles.card}>
+      <Card.Content>
+        <Text variant="titleMedium" style={styles.cardTitle}>{TEXTS.LOAN_SUMMARY_EXTRA}</Text>
+        <Text variant="bodySmall" style={[styles.extraNote, muted]}>
+          {input.prepayment?.mode === 'term' ? TEXTS.LOAN_SUMMARY_EXTRA_NOTE_TERM : TEXTS.LOAN_SUMMARY_EXTRA_NOTE_PAYMENT}
+        </Text>
+        <InfoRow label={TEXTS.LOAN_SUMMARY_EXTRA_TOTAL} value={formatBRL(result.totalExtra)} />
+        <InfoRow label={TEXTS.LOAN_SUMMARY_EXTRA_PAYOFF} value={TEXTS.DURATION(result.schedule.length)} />
+        {savings.monthsSaved > 0 && (
+          <InfoRow label={TEXTS.LOAN_SUMMARY_EXTRA_TIME_SAVED} value={TEXTS.DURATION(savings.monthsSaved)} />
+        )}
+        <InfoRow label={TEXTS.LOAN_SUMMARY_EXTRA_INTEREST_SAVED} value={formatBRL(savings.interestSaved)} />
+        <Divider style={styles.divider} />
+        <InfoRow label={TEXTS.LOAN_SUMMARY_EXTRA_TOTAL_SAVED} value={formatBRL(savings.totalSaved)} emphasis />
+        {hasCosts(input.costs) && (
+          <Text variant="bodySmall" style={[styles.costsNote, muted]}>
+            {TEXTS.LOAN_SUMMARY_EXTRA_SAVED_NOTE}
+          </Text>
+        )}
+      </Card.Content>
+    </Card>
   );
 }
 
