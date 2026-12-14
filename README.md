@@ -8,6 +8,7 @@ A home-loan simulator for the Brazilian market, built with **React Native (Expo)
 - Live input masks, per-field validation and hints (down-payment %, equivalent monthly rate, number of installments)
 - Result screen with first/last installment, total interest, total paid, a **SAC vs Price comparison** and a yearly **outstanding-balance chart**
 - Full month-by-month schedule (virtualized list)
+- **Export to PDF**: a report with inputs, results, insurance/fees, extras, SAC vs Price and the yearly schedule, shared through the system share sheet
 - Save, reopen, edit, share and delete simulations (stored locally with AsyncStorage)
 - Optional **insurance (MIP/DFI), monthly admin fee and TR** in the installment
 - **Extra (early) amortization**: one-off, monthly or yearly extra payments, reducing the term or the installment, with interest and time saved
@@ -81,6 +82,3 @@ Installment $= $ amortization $+ J_k +$ MIP $+$ DFI $+$ admin fee.
 - *Reduce installment*: amortization keeps being recomputed on the balance and remaining months, so the next installments drop and the term stays.
 - *Reduce term*: the original contract (without extras) runs alongside; SAC keeps its amortization and Price keeps its installment, so the balance reaches zero earlier.
 
-## Roadmap
-
-- Export to PDF

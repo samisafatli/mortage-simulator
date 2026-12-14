@@ -126,6 +126,26 @@ export const TEXTS = {
     LOAN_SUMMARY_INVALID: "Não foi possível carregar esta simulação.",
     LOAN_SUMMARY_SHARE_MESSAGE: (lines: string[]) => ["Amortiza+ — simulação de financiamento", ...lines].join("\n"),
 
+    // Relatório em PDF
+    LOAN_SUMMARY_EXPORT_PDF: "Exportar PDF",
+    LOAN_SUMMARY_EXPORT_ERROR: "Não foi possível gerar o PDF. Tente novamente.",
+    REPORT_TITLE: "Simulação de financiamento",
+    REPORT_SUBTITLE: (date: string) => `Simulação de financiamento imobiliário · gerada em ${date}`,
+    REPORT_RESULT: "Resultado",
+    REPORT_LAST_PAYMENT: "Última parcela",
+    REPORT_EXTRA_MODE: "Opção",
+    REPORT_EXTRA_ITEM: (index: number) => `Amortização ${index}`,
+    REPORT_EXTRA_ONCE: (amount: string, month: number) => `${amount} no mês ${month}`,
+    REPORT_EXTRA_MONTHLY: (amount: string, month: number) => `${amount} por mês, a partir do mês ${month}`,
+    REPORT_EXTRA_YEARLY: (amount: string, month: number) => `${amount} por ano, a partir do mês ${month}`,
+    REPORT_SCHEDULE: "Evolução por ano",
+    REPORT_CHART_START: "Início",
+    REPORT_PAID_OFF_IN: (duration: string) => `quitado em ${duration}`,
+    REPORT_CHART_YEAR: (year: number) => `Ano ${year}`,
+    REPORT_COL_AMORTIZATION: "Amortização",
+    REPORT_COL_CHARGES: "Seguros e taxas",
+    REPORT_DISCLAIMER: "Simulação gerada pelo Amortiza+. Valores estimados: confira taxas, seguros e condições na proposta do seu banco.",
+
     // Simulações salvas
     SAVED_SIMULATIONS_TITLE: "Simulações salvas",
     SAVED_SIMULATIONS_EMPTY: "Nenhuma simulação salva.",
