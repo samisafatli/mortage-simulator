@@ -13,18 +13,18 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#1A4FB8"
       },
       "package": "com.samisafatli.amortiza"
     },
     "web": {
       "bundler": "metro",
       "output": "static",
-      "favicon": "./assets/images/icon.png",
+      "favicon": "./assets/images/favicon.png",
       "name": "Amortiza+",
       "shortName": "Amortiza+",
       "description": "Simulador de financiamento imobiliário: SAC, Price, seguros, TR e amortização extra.",
-      "themeColor": "#1A5FD0",
+      "themeColor": "#1A4FB8",
       "backgroundColor": "#ffffff"
     },
     "plugins": [

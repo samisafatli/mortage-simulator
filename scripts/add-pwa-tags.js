@@ -10,7 +10,9 @@ const appJson = require('../app.json');
 
 const dist = path.resolve(__dirname, '..', 'dist');
 const base = appJson.expo.experiments?.baseUrl ?? '';
-const { themeColor, description } = appJson.expo.web;
+const { themeColor, description, name } = appJson.expo.web;
+// Endereço público, usado nas prévias de link (WhatsApp, redes sociais), que exigem URL absoluta.
+const siteUrl = process.env.SITE_URL ?? 'https://amortizamais.samisafatli.com';
 
 const tags = [
   `<meta name="description" content="${description}"/>`,
@@ -18,6 +20,14 @@ const tags = [
   '<meta name="mobile-web-app-capable" content="yes"/>',
   '<meta name="apple-mobile-web-app-capable" content="yes"/>',
   '<meta name="apple-mobile-web-app-title" content="Amortiza+"/>',
+  '<meta property="og:type" content="website"/>',
+  `<meta property="og:title" content="${name}"/>`,
+  `<meta property="og:description" content="${description}"/>`,
+  `<meta property="og:url" content="${siteUrl}/"/>`,
+  `<meta property="og:image" content="${siteUrl}/og-image.png"/>`,
+  '<meta property="og:image:width" content="1200"/>',
+  '<meta property="og:image:height" content="630"/>',
+  '<meta name="twitter:card" content="summary_large_image"/>',
   `<link rel="manifest" href="${base}/manifest.json"/>`,
   `<link rel="icon" type="image/png" sizes="192x192" href="${base}/icons/icon-192.png"/>`,
   `<link rel="apple-touch-icon" href="${base}/icons/apple-touch-icon.png"/>`,

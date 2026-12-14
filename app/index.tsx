@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import { Avatar, Button, Card, Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -39,14 +39,10 @@ export default function HomeScreen() {
       </View>
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.hero}>
-          <Avatar.Icon
-            icon="home-city-outline"
-            size={72}
-            style={[styles.logo, { backgroundColor: theme.colors.hero }]}
-            color={theme.colors.onHero}
-          />
+          <Image source={require('@/assets/images/logo.png')} style={styles.logo} accessibilityIgnoresInvertColors />
           <Text variant="displaySmall" style={[styles.title, { color: theme.colors.primary }]}>
-            {TEXTS.APP_NAME}
+            {TEXTS.APP_NAME.replace(/\+$/, '')}
+            <Text style={{ color: theme.colors.brandAccent }}>+</Text>
           </Text>
           <Text variant="bodyLarge" style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}>
             {TEXTS.APP_DESCRIPTION}
