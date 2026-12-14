@@ -1,5 +1,5 @@
 import { TEXTS } from '@/constants/texts';
-import type { AmortizationSystem, LoanInput } from './amortization';
+import { hasCosts, type AmortizationSystem, type LoanCosts, type LoanInput } from './amortization';
 
 export const LIMITS = {
   maxPropertyValue: 100_000_000,
@@ -8,9 +8,12 @@ export const LIMITS = {
   maxYears: 40,
   /** A maioria dos bancos financia no máximo 80% do valor do imóvel. */
   recommendedMinDownPaymentRatio: 0.2,
+  /** Seguros e TR, em % ao mês. */
+  maxMonthlyCostRate: 1,
+  maxAdminFee: 1_000,
 };
 
-export type LoanField = 'propertyValue' | 'downPayment' | 'annualRate' | 'years';
+export type LoanField = 'propertyValue' | 'downPayment' | 'annualRate' | 'years' | keyof LoanCosts;
 export type LoanErrors = Partial<Record<LoanField, string>>;
 
 export function validateLoanInput(input: LoanInput): LoanErrors {
@@ -36,6 +39,18 @@ export function validateLoanInput(input: LoanInput): LoanErrors {
     errors.years = TEXTS.ERROR_YEARS_RANGE;
   }
 
+  const costs = input.costs;
+  if (costs) {
+    for (const field of ['mipRate', 'dfiRate', 'trRate'] as const) {
+      if (!(costs[field] >= 0) || costs[field] > LIMITS.maxMonthlyCostRate) {
+        errors[field] = TEXTS.ERROR_COST_RATE_RANGE;
+      }
+    }
+    if (!(costs.adminFee >= 0) || costs.adminFee > LIMITS.maxAdminFee) {
+      errors.adminFee = TEXTS.ERROR_ADMIN_FEE_RANGE;
+    }
+  }
+
   return errors;
 }
 
@@ -56,16 +71,26 @@ export type LoanParams = {
   annualRate?: string;
   years?: string;
   system?: string;
+  mipRate?: string;
+  dfiRate?: string;
+  adminFee?: string;
+  trRate?: string;
 };
 
-export function toLoanParams(input: LoanInput): Record<keyof LoanParams, string> {
-  return {
+const COST_FIELDS = ['mipRate', 'dfiRate', 'adminFee', 'trRate'] as const;
+
+export function toLoanParams(input: LoanInput): LoanParams {
+  const params: LoanParams = {
     propertyValue: String(input.propertyValue),
     downPayment: String(input.downPayment),
     annualRate: String(input.annualRate),
     years: String(input.years),
     system: input.system,
   };
+  if (hasCosts(input.costs)) {
+    for (const field of COST_FIELDS) params[field] = String(input.costs[field]);
+  }
+  return params;
 }
 
 /** Converte os parâmetros da rota de volta em LoanInput, ou null se forem inválidos. */
@@ -81,6 +106,14 @@ export function parseLoanParams(params: LoanParams): LoanInput | null {
     years: Number(params.years),
     system,
   };
+
+  // Encargos só entram quando algum foi informado na rota.
+  if (COST_FIELDS.some((field) => params[field] !== undefined && params[field] !== '')) {
+    const costs = Object.fromEntries(
+      COST_FIELDS.map((field) => [field, params[field] ? Number(params[field]) : 0]),
+    ) as LoanCosts;
+    if (hasCosts(costs)) input.costs = costs;
+  }
 
   return hasErrors(validateLoanInput(input)) ? null : input;
 }

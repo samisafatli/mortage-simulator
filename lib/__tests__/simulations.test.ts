@@ -35,6 +35,17 @@ it('migra simulações gravadas no formato antigo', async () => {
   expect(legacy.createdAt).toBe(new Date(1_700_000_000_000).toISOString());
 });
 
+it('diferencia simulações que só mudam nos seguros e taxas', async () => {
+  await saveSimulation(input);
+  const withCosts = { ...input, costs: { mipRate: 0.02, dfiRate: 0.008, adminFee: 25, trRate: 0 } };
+  expect(await findSimulation(withCosts)).toBeUndefined();
+  await saveSimulation(withCosts);
+  expect(await loadSimulations()).toHaveLength(2);
+  expect((await findSimulation(withCosts))?.input).toEqual(withCosts);
+  // Encargos zerados equivalem a não ter encargos.
+  expect((await findSimulation({ ...input, costs: { mipRate: 0, dfiRate: 0, adminFee: 0, trRate: 0 } }))?.input).toEqual(input);
+});
+
 it('não duplica uma simulação idêntica', async () => {
   const first = await saveSimulation(input);
   const second = await saveSimulation({ ...input });

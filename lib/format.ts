@@ -33,13 +33,13 @@ export function maskCurrency(text: string): string {
   return digits ? `R$ ${integerFormatter.format(Number(digits))}` : '';
 }
 
-/** Máscara de taxa: dígitos e uma vírgula, com no máximo 2 casas decimais. */
-export function maskRate(text: string): string {
+/** Máscara de taxa: dígitos e uma vírgula, com até `decimals` casas decimais. */
+export function maskRate(text: string, decimals = 2): string {
   const cleaned = text.replace(/\./g, ',').replace(/[^\d,]/g, '');
   const [integer, ...rest] = cleaned.split(',');
   const intPart = integer.slice(0, 2);
   if (rest.length === 0) return intPart;
-  return `${intPart || '0'},${rest.join('').slice(0, 2)}`;
+  return `${intPart || '0'},${rest.join('').slice(0, decimals)}`;
 }
 
 export function parseRate(text: string): number {

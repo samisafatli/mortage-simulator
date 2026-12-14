@@ -11,7 +11,7 @@ export const TEXTS = {
         if (count === 0) return "Nenhuma simulação salva ainda";
         return count === 1 ? "1 simulação salva" : `${count} simulações salvas`;
     },
-    HOME_DISCLAIMER: "Valores estimados. Seguros (MIP/DFI), taxas administrativas e TR não estão incluídos.",
+    HOME_DISCLAIMER: "Valores estimados. Seguros, taxa de administração e TR podem ser incluídos na simulação; confira os valores com o seu banco.",
 
     // Formulário
     LOAN_FORM_TITLE: "Nova simulação",
@@ -27,6 +27,19 @@ export const TEXTS = {
     LOAN_FORM_LOW_DOWN_PAYMENT: "A maioria dos bancos exige entrada mínima de 20%.",
     LOAN_FORM_RATE_HINT: (monthly: string) => `Equivale a ${monthly} ao mês`,
     LOAN_FORM_TERM_HINT: (months: number) => `${months} parcelas mensais`,
+    LOAN_FORM_COSTS_TITLE: "Seguros e taxas",
+    LOAN_FORM_COSTS_DESCRIPTION: "Inclua MIP, DFI, taxa de administração e TR para chegar mais perto da parcela real.",
+    LOAN_FORM_COSTS_NOTE: "Valores típicos já preenchidos. O MIP varia com a sua idade e cada banco tem suas taxas: confira na proposta.",
+    LOAN_FORM_MIP: "Seguro MIP",
+    LOAN_FORM_MIP_HINT: "Morte e invalidez · % ao mês sobre o saldo devedor",
+    LOAN_FORM_DFI: "Seguro DFI",
+    LOAN_FORM_DFI_HINT: "Danos ao imóvel · % ao mês sobre o valor do imóvel",
+    LOAN_FORM_ADMIN_FEE: "Taxa de administração",
+    LOAN_FORM_ADMIN_FEE_HINT: "Valor fixo cobrado todo mês",
+    LOAN_FORM_TR: "TR (Taxa Referencial)",
+    LOAN_FORM_TR_HINT: "Corrige o saldo devedor todo mês · use 0 se o contrato não tiver TR",
+    LOAN_FORM_MONTHLY_SUFFIX: "% a.m.",
+    LOAN_FORM_FEE_SUFFIX: "/mês",
 
     // Sistemas de amortização
     AMORTIZATION_SYSTEM: "Sistema de amortização",
@@ -49,6 +62,14 @@ export const TEXTS = {
     LOAN_SUMMARY_LOAN_TERM: "Prazo",
     LOAN_SUMMARY_TERM_VALUE: (years: number, months: number) => `${years} ${years === 1 ? "ano" : "anos"} (${months} meses)`,
     LOAN_SUMMARY_TOTAL_INTEREST: "Total de juros",
+    LOAN_SUMMARY_TOTAL_CHARGES: "Total de seguros e taxas",
+    LOAN_SUMMARY_TOTAL_CORRECTION: "Correção pela TR",
+    LOAN_SUMMARY_COSTS: "Seguros e taxas (1ª parcela)",
+    LOAN_SUMMARY_COSTS_INSURANCE: "Seguros MIP + DFI",
+    LOAN_SUMMARY_COSTS_ADMIN_FEE: "Taxa de administração",
+    LOAN_SUMMARY_COSTS_TR: (rate: string) => `TR de ${rate} a.m. corrige o saldo devedor`,
+    LOAN_SUMMARY_COSTS_NONE: "Sem seguros, taxa de administração e TR. A parcela real tende a ser maior.",
+    LOAN_SUMMARY_COSTS_VARIABLE: "Com TR a parcela é recalculada todo mês.",
     LOAN_SUMMARY_TOTAL_PAID: "Total pago",
     LOAN_SUMMARY_AMORTIZATION_SYSTEM: "Sistema",
     LOAN_SUMMARY_COMPARISON: "SAC x Price",
@@ -98,6 +119,8 @@ export const TEXTS = {
     ERROR_DOWN_PAYMENT_TOO_HIGH: "A entrada deve ser menor que o valor do imóvel.",
     ERROR_RATE_RANGE: "A taxa deve ser maior que 0% e no máximo 50% ao ano.",
     ERROR_YEARS_RANGE: "O prazo deve ser de 1 a 40 anos.",
+    ERROR_COST_RATE_RANGE: "Informe um valor entre 0% e 1% ao mês.",
+    ERROR_ADMIN_FEE_RANGE: "A taxa deve ser de R$ 0 a R$ 1.000 por mês.",
 
     // Botões
     BUTTON_BACK: "Voltar",

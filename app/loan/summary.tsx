@@ -11,6 +11,7 @@ import { TEXTS } from '@/constants/texts';
 import { useAppTheme } from '@/constants/theme';
 import {
   groupByYear,
+  hasCosts,
   simulateLoan,
   yearlyBalances,
   type Installment,
@@ -39,10 +40,11 @@ const SCROLL_TOP_THRESHOLD = 900;
 
 export default function LoanSummaryScreen() {
   const router = useRouter();
-  const { propertyValue, downPayment, annualRate, years, system, origin } = useLocalSearchParams<SummaryParams>();
+  const { propertyValue, downPayment, annualRate, years, system, mipRate, dfiRate, adminFee, trRate, origin } =
+    useLocalSearchParams<SummaryParams>();
   const input = useMemo(
-    () => parseLoanParams({ propertyValue, downPayment, annualRate, years, system }),
-    [propertyValue, downPayment, annualRate, years, system],
+    () => parseLoanParams({ propertyValue, downPayment, annualRate, years, system, mipRate, dfiRate, adminFee, trRate }),
+    [propertyValue, downPayment, annualRate, years, system, mipRate, dfiRate, adminFee, trRate],
   );
 
   if (!input) {
@@ -158,6 +160,12 @@ function LoanSummary({ input, cameFromForm }: LoanSummaryProps) {
       `${TEXTS.LOAN_SUMMARY_AMORTIZATION_SYSTEM}: ${systemLabel(input.system)}`,
       `${TEXTS.LOAN_SUMMARY_FIRST_PAYMENT}: ${formatBRL(result.firstPayment)}`,
       `${TEXTS.LOAN_SUMMARY_TOTAL_INTEREST}: ${formatBRL(result.totalInterest)}`,
+      ...(hasCosts(input.costs)
+        ? [`${TEXTS.LOAN_SUMMARY_TOTAL_CHARGES}: ${formatBRL(result.totalCharges)}`]
+        : []),
+      ...(result.totalCorrection > 0
+        ? [`${TEXTS.LOAN_SUMMARY_TOTAL_CORRECTION}: ${formatBRL(result.totalCorrection)}`]
+        : []),
       `${TEXTS.LOAN_SUMMARY_TOTAL_PAID}: ${formatBRL(result.totalPaid)}`,
     ];
     Share.share({ message: TEXTS.LOAN_SUMMARY_SHARE_MESSAGE(lines) }).catch(() => undefined);
@@ -242,20 +250,24 @@ function SummaryHeader({ input, result, results, balances }: SummaryHeaderProps)
   const theme = useAppTheme();
   const savings = results.price.totalInterest - results.sac.totalInterest;
   const downPaymentRatio = (input.downPayment / input.propertyValue) * 100;
+  const withCosts = hasCosts(input.costs);
+  // Com seguros ou TR a parcela da Price deixa de ser fixa.
+  const fixedPayment = input.system === 'price' && !withCosts;
+  const firstInstallment = result.schedule[0];
 
   return (
     <View style={styles.header}>
       <Card mode="contained" style={[styles.card, { backgroundColor: theme.colors.primaryContainer }]}>
         <Card.Content>
           <Text variant="labelLarge" style={[styles.heroLabel, { color: theme.colors.onPrimaryContainer }]}>
-            {input.system === 'price' ? TEXTS.LOAN_SUMMARY_FIXED_PAYMENT : TEXTS.LOAN_SUMMARY_FIRST_PAYMENT}
+            {fixedPayment ? TEXTS.LOAN_SUMMARY_FIXED_PAYMENT : TEXTS.LOAN_SUMMARY_FIRST_PAYMENT}
           </Text>
           <Text variant="displaySmall" style={[styles.heroValue, { color: theme.colors.onPrimaryContainer }]}>
             {formatBRL(result.firstPayment)}
           </Text>
           <View style={styles.heroFooter}>
             <Text variant="bodyMedium" style={{ color: theme.colors.onPrimaryContainer, flexShrink: 1 }}>
-              {input.system === 'sac' ? TEXTS.LOAN_SUMMARY_LAST_PAYMENT(formatBRL(result.lastPayment)) : ''}
+              {fixedPayment ? '' : TEXTS.LOAN_SUMMARY_LAST_PAYMENT(formatBRL(result.lastPayment))}
             </Text>
             <Chip compact icon={input.system === 'sac' ? 'trending-down' : 'trending-neutral'}>
               {systemLabel(input.system)}
@@ -280,7 +292,35 @@ function SummaryHeader({ input, result, results, balances }: SummaryHeaderProps)
           <InfoRow label={TEXTS.LOAN_SUMMARY_LOAN_TERM} value={TEXTS.LOAN_SUMMARY_TERM_VALUE(input.years, result.months)} />
           <Divider style={styles.divider} />
           <InfoRow label={TEXTS.LOAN_SUMMARY_TOTAL_INTEREST} value={formatBRL(result.totalInterest)} />
+          {withCosts && <InfoRow label={TEXTS.LOAN_SUMMARY_TOTAL_CHARGES} value={formatBRL(result.totalCharges)} />}
+          {result.totalCorrection > 0 && (
+            <InfoRow label={TEXTS.LOAN_SUMMARY_TOTAL_CORRECTION} value={formatBRL(result.totalCorrection)} />
+          )}
           <InfoRow label={TEXTS.LOAN_SUMMARY_TOTAL_PAID} value={formatBRL(result.totalPaid)} emphasis />
+        </Card.Content>
+      </Card>
+
+      <Card mode="elevated" style={styles.card}>
+        <Card.Content>
+          <Text variant="titleMedium" style={styles.cardTitle}>{TEXTS.LOAN_SUMMARY_COSTS}</Text>
+          {withCosts && firstInstallment ? (
+            <>
+              <InfoRow
+                label={TEXTS.LOAN_SUMMARY_COSTS_INSURANCE}
+                value={formatBRL(firstInstallment.insurance)}
+              />
+              <InfoRow label={TEXTS.LOAN_SUMMARY_COSTS_ADMIN_FEE} value={formatBRL(firstInstallment.adminFee)} />
+              {input.costs!.trRate > 0 && (
+                <Text variant="bodySmall" style={[styles.costsNote, { color: theme.colors.onSurfaceVariant }]}>
+                  {TEXTS.LOAN_SUMMARY_COSTS_TR(formatPercent(input.costs!.trRate, 4))}. {TEXTS.LOAN_SUMMARY_COSTS_VARIABLE}
+                </Text>
+              )}
+            </>
+          ) : (
+            <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+              {TEXTS.LOAN_SUMMARY_COSTS_NONE}
+            </Text>
+          )}
         </Card.Content>
       </Card>
 

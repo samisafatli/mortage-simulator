@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { LoanInput } from './amortization';
+import { NO_COSTS, type LoanInput } from './amortization';
 
 const STORAGE_KEY = 'simulations';
 
@@ -62,7 +62,13 @@ async function writeAll(simulations: SavedSimulation[]): Promise<void> {
 }
 
 export function isSameInput(a: LoanInput, b: LoanInput): boolean {
+  const costsA = a.costs ?? NO_COSTS;
+  const costsB = b.costs ?? NO_COSTS;
   return (
+    costsA.mipRate === costsB.mipRate &&
+    costsA.dfiRate === costsB.dfiRate &&
+    costsA.adminFee === costsB.adminFee &&
+    costsA.trRate === costsB.trRate &&
     a.propertyValue === b.propertyValue &&
     a.downPayment === b.downPayment &&
     a.annualRate === b.annualRate &&

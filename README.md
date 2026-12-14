@@ -9,9 +9,10 @@ A home-loan simulator for the Brazilian market, built with **React Native (Expo)
 - Result screen with first/last installment, total interest, total paid, a **SAC vs Price comparison** and a yearly **outstanding-balance chart**
 - Full month-by-month schedule (virtualized list)
 - Save, reopen, edit, share and delete simulations (stored locally with AsyncStorage)
+- Optional **insurance (MIP/DFI), monthly admin fee and TR** in the installment
 - Light and dark themes following the system setting
 
-> Estimates only: insurance (MIP/DFI), administrative fees and TR are not included.
+> Estimates only: MIP depends on the borrower's age and each bank has its own rates — check the bank's proposal.
 
 ## Project structure
 
@@ -65,8 +66,16 @@ $$A_k = \frac{P}{n} + i \cdot \left(P - (k-1)\frac{P}{n}\right)$$
 
 The last installment settles any floating-point residue so the balance always ends at exactly zero.
 
+**Insurance, fees and TR** (optional). Each month $k$, with balance $B$ before the payment:
+
+1. TR corrects the balance: $B \leftarrow B(1 + tr)$
+2. Interest: $J_k = i \cdot B$
+3. Amortization is recomputed on the corrected balance and the $r$ remaining months — SAC: $B / r$; Price: $PMT(B, i, r) - J_k$. Without TR this is the same as the formulas above.
+4. MIP $= mip \cdot B$, DFI $= dfi \cdot$ property value, plus the fixed admin fee.
+
+Installment $= $ amortization $+ J_k +$ MIP $+$ DFI $+$ admin fee.
+
 ## Roadmap
 
-- Insurance (MIP/DFI), admin fee and TR in the installment
 - Extra (early) amortization simulation
 - Export to PDF
