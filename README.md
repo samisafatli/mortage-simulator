@@ -50,6 +50,12 @@ npm run build:web   # static export to dist/ + PWA tags (manifest, icons, theme 
 
 Upload the contents of `dist/` to the site so that `dist/index.html` is served at `https://<site>/projects/amortiza/`. The host must serve `loan/form.html` for `/projects/amortiza/loan/form` (clean URLs); Vercel, Netlify, Cloudflare Pages and GitHub Pages do this by default.
 
+**Vercel:** this repo deploys as its own Vercel project (`vercel.json`: build `npm run build:web`, output `dist/`, clean URLs, and `/projects/amortiza/*` mapped to the build). The main site then proxies the path with a rewrite:
+
+```json
+{ "source": "/projects/amortiza/:path*", "destination": "https://<amortiza-project>.vercel.app/projects/amortiza/:path*" }
+```
+
 PWA files live in `public/` (`manifest.json`, `sw.js`, `icons/`).
 
 Other scripts:
