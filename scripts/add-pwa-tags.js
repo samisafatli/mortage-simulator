@@ -1,5 +1,6 @@
 // Depois do `expo export -p web`, adiciona ao <head> de cada página as tags do
-// app instalável (PWA): manifest, ícones e cor do tema.
+// app instalável (PWA): manifest, ícones e cor do tema. Também prepara o dist/
+// para o GitHub Pages (404.html e .nojekyll).
 // Feito aqui (e não num app/+html.tsx) porque um +html.tsx próprio fazia o
 // export do Expo SDK 58 sair sem os <script> do app.
 const fs = require('fs');
@@ -8,7 +9,7 @@ const path = require('path');
 const appJson = require('../app.json');
 
 const dist = path.resolve(__dirname, '..', 'dist');
-const base = appJson.expo.experiments.baseUrl;
+const base = appJson.expo.experiments?.baseUrl ?? '';
 const { themeColor, description } = appJson.expo.web;
 
 const tags = [
@@ -39,3 +40,8 @@ for (const file of htmlFiles(dist)) {
   count++;
 }
 console.log(`PWA: tags adicionadas em ${count} páginas.`);
+
+// GitHub Pages: página 404 própria e sem processamento do Jekyll
+// (o Jekyll ignoraria a pasta _expo, onde fica o JavaScript do app).
+fs.copyFileSync(path.join(dist, '+not-found.html'), path.join(dist, '404.html'));
+fs.writeFileSync(path.join(dist, '.nojekyll'), '');
