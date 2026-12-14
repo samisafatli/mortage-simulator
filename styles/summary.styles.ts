@@ -14,7 +14,7 @@ export const styles = StyleSheet.create({
         width: '100%',
         maxWidth: 1280,
         alignSelf: 'center',
-        gap: 24,
+        gap: 40,
         paddingHorizontal: 24,
     },
     sidePanel: {
@@ -24,6 +24,8 @@ export const styles = StyleSheet.create({
     },
     sidePanelContent: {
         paddingVertical: 16,
+        // Afasta os cards da barra de rolagem do painel.
+        paddingRight: 12,
         paddingBottom: 40,
         gap: 16,
     },
