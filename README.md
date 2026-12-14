@@ -10,6 +10,7 @@ A home-loan simulator for the Brazilian market, built with **React Native (Expo)
 - Full month-by-month schedule (virtualized list)
 - Save, reopen, edit, share and delete simulations (stored locally with AsyncStorage)
 - Optional **insurance (MIP/DFI), monthly admin fee and TR** in the installment
+- **Extra (early) amortization**: one-off, monthly or yearly extra payments, reducing the term or the installment, with interest and time saved
 - Light and dark themes following the system setting
 
 > Estimates only: MIP depends on the borrower's age and each bank has its own rates — check the bank's proposal.
@@ -75,7 +76,11 @@ The last installment settles any floating-point residue so the balance always en
 
 Installment $= $ amortization $+ J_k +$ MIP $+$ DFI $+$ admin fee.
 
+**Extra amortization** (optional). The month's extra payment reduces the balance after the installment.
+
+- *Reduce installment*: amortization keeps being recomputed on the balance and remaining months, so the next installments drop and the term stays.
+- *Reduce term*: the original contract (without extras) runs alongside; SAC keeps its amortization and Price keeps its installment, so the balance reaches zero earlier.
+
 ## Roadmap
 
-- Extra (early) amortization simulation
 - Export to PDF

@@ -81,9 +81,14 @@ export const MonthRow = memo(function MonthRow({ item, last }: MonthRowProps) {
       <Text variant="labelSmall" style={[styles.period, styles.monthLabel, muted]}>
         {TEXTS.LOAN_SUMMARY_MONTH_SHORT(item.month)}
       </Text>
-      <Text variant="labelSmall" style={styles.cell}>{strip(item.payment)}</Text>
+      <Text variant="labelSmall" style={styles.cell}>{strip(item.payment + item.extra)}</Text>
       <Text variant="labelSmall" style={[styles.cell, muted]}>{strip(item.interest)}</Text>
-      <Text variant="labelSmall" style={[styles.cell, muted]}>{strip(item.amortization)}</Text>
+      <Text
+        variant="labelSmall"
+        style={[styles.cell, item.extra > 0 ? { color: theme.colors.primary, fontWeight: '600' } : muted]}
+      >
+        {strip(item.amortization + item.extra)}
+      </Text>
       <Text variant="labelSmall" style={[styles.cell, muted]}>{strip(item.balance)}</Text>
     </View>
   );

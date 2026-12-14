@@ -46,6 +46,14 @@ it('diferencia simulações que só mudam nos seguros e taxas', async () => {
   expect((await findSimulation({ ...input, costs: { mipRate: 0, dfiRate: 0, adminFee: 0, trRate: 0 } }))?.input).toEqual(input);
 });
 
+it('diferencia simulações que só mudam nas amortizações extras', async () => {
+  await saveSimulation(input);
+  const items = [{ month: 12, amount: 10_000, frequency: 'once' as const }];
+  await saveSimulation({ ...input, prepayment: { mode: 'term', items } });
+  expect(await findSimulation({ ...input, prepayment: { mode: 'payment', items } })).toBeUndefined();
+  expect(await loadSimulations()).toHaveLength(2);
+});
+
 it('não duplica uma simulação idêntica', async () => {
   const first = await saveSimulation(input);
   const second = await saveSimulation({ ...input });

@@ -1,6 +1,8 @@
 import {
   annualToMonthlyRate,
   buildSchedule,
+  extraForMonth,
+  prepaymentSavings,
   groupByYear,
   pricePayment,
   simulateLoan,
@@ -151,5 +153,97 @@ describe('seguros, taxa de administração e TR', () => {
       expect(amortized).toBeCloseTo(result.principal + result.totalCorrection, 4);
       expect(result.totalPaid).toBeGreaterThan(plain.totalPaid);
     }
+  });
+});
+
+describe('amortização extra', () => {
+  const base = { propertyValue: 500_000, downPayment: 100_000, annualRate: 10, years: 30 };
+
+  it('distribui extras únicas, mensais e anuais pelos meses certos', () => {
+    const items = [
+      { month: 3, amount: 1_000, frequency: 'once' as const },
+      { month: 2, amount: 100, frequency: 'monthly' as const },
+      { month: 12, amount: 5_000, frequency: 'yearly' as const },
+    ];
+    expect(extraForMonth(items, 1)).toBe(0);
+    expect(extraForMonth(items, 2)).toBe(100);
+    expect(extraForMonth(items, 3)).toBe(1_100);
+    expect(extraForMonth(items, 4)).toBe(100);
+    expect(extraForMonth(items, 12)).toBe(5_100);
+    expect(extraForMonth(items, 24)).toBe(5_100);
+    expect(extraForMonth(items, 25)).toBe(100);
+  });
+
+  it('abate o saldo depois da parcela do mês', () => {
+    const prepayment = { mode: 'payment' as const, items: [{ month: 1, amount: 10_000, frequency: 'once' as const }] };
+    const [first] = buildSchedule(120_000, 0.01, 12, 'sac', undefined, 0, prepayment);
+    expect(first.payment).toBeCloseTo(11_200, 6);
+    expect(first.extra).toBe(10_000);
+    expect(first.balance).toBeCloseTo(100_000, 6);
+  });
+
+  for (const system of ['sac', 'price'] as const) {
+    describe(system, () => {
+      const items = [{ month: 12, amount: 50_000, frequency: 'once' as const }];
+
+      it('reduzir parcela: mantém o prazo e a parcela cai', () => {
+        const input = { ...base, system, prepayment: { mode: 'payment' as const, items } };
+        const result = simulateLoan(input);
+        const plain = simulateLoan({ ...base, system });
+        expect(result.schedule).toHaveLength(360);
+        expect(result.schedule[12].payment).toBeLessThan(plain.schedule[12].payment);
+        expect(result.schedule[359].balance).toBe(0);
+        expect(result.totalExtra).toBe(50_000);
+        expect(prepaymentSavings(input, result).interestSaved).toBeGreaterThan(0);
+      });
+
+      it('reduzir prazo: mantém a parcela e termina antes', () => {
+        const input = { ...base, system, prepayment: { mode: 'term' as const, items } };
+        const result = simulateLoan(input);
+        const plain = simulateLoan({ ...base, system });
+        const savings = prepaymentSavings(input, result);
+        expect(result.schedule.length).toBeLessThan(360);
+        expect(savings.monthsSaved).toBe(360 - result.schedule.length);
+        expect(result.schedule[result.schedule.length - 1].balance).toBe(0);
+        if (system === 'price') {
+          expect(result.schedule[100].payment).toBeCloseTo(plain.schedule[100].payment, 6);
+        } else {
+          expect(result.schedule[100].amortization).toBeCloseTo(plain.schedule[100].amortization, 6);
+        }
+        // Reduzir prazo economiza mais juros que reduzir parcela.
+        const payment = simulateLoan({ ...base, system, prepayment: { mode: 'payment', items } });
+        expect(result.totalInterest).toBeLessThan(payment.totalInterest);
+      });
+
+      it('fecha a conta: total pago = financiado + juros + encargos + TR', () => {
+        const costs = { mipRate: 0.02, dfiRate: 0.007, adminFee: 25, trRate: 0.1 };
+        for (const mode of ['term', 'payment'] as const) {
+          const result = simulateLoan({
+            ...base,
+            system,
+            costs,
+            prepayment: { mode, items: [{ month: 1, amount: 1_000, frequency: 'monthly' }] },
+          });
+          expect(result.totalPaid).toBeCloseTo(
+            result.principal + result.totalInterest + result.totalCharges + result.totalCorrection,
+            4,
+          );
+          const years = groupByYear(result.schedule);
+          expect(years.reduce((sum, y) => sum + y.paid, 0)).toBeCloseTo(result.totalPaid, 4);
+          expect(yearlyBalances(result).at(-1)).toBe(0);
+        }
+      });
+    });
+  }
+
+  it('não cobra extra maior que o saldo e encerra o financiamento', () => {
+    const result = simulateLoan({
+      ...base,
+      system: 'sac',
+      prepayment: { mode: 'term', items: [{ month: 2, amount: 400_000, frequency: 'once' }] },
+    });
+    expect(result.schedule).toHaveLength(2);
+    expect(result.totalExtra).toBeLessThan(400_000);
+    expect(yearlyBalances(result)).toEqual([400_000, 0]);
   });
 });

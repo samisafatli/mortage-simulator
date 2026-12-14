@@ -83,6 +83,9 @@ export const styles = StyleSheet.create({
         padding: 24,
         gap: 16,
     },
+    extraNote: {
+        marginBottom: 8,
+    },
     costsNote: {
         marginTop: 8,
     },

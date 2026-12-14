@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View, type TextInputInstance } from 'react-native';
-import { Button, Card, HelperText, SegmentedButtons, Switch, Text, TextInput } from 'react-native-paper';
+import { Button, Card, HelperText, IconButton, SegmentedButtons, Switch, Text, TextInput } from 'react-native-paper';
 
 import ScreenHeader from '@/components/ScreenHeader';
 import { TEXTS } from '@/constants/texts';
@@ -9,9 +9,12 @@ import { useAppTheme } from '@/constants/theme';
 import {
   annualToMonthlyRate,
   hasCosts,
+  hasPrepayment,
   type AmortizationSystem,
+  type ExtraFrequency,
   type LoanCosts,
   type LoanInput,
+  type PrepaymentMode,
 } from '@/lib/amortization';
 import {
   formatBRL,
@@ -27,6 +30,7 @@ import {
   isLowDownPayment,
   parseLoanParams,
   toLoanParams,
+  LIMITS,
   validateLoanInput,
   type LoanErrors,
   type LoanField,
@@ -42,6 +46,18 @@ const DEFAULT_COSTS: LoanCosts = { mipRate: 0.025, dfiRate: 0.0071, adminFee: 25
 
 const COST_RATE_DECIMALS = 4;
 const rateToText = (value: number) => maskRate(String(value), COST_RATE_DECIMALS);
+
+/** Amortização extra como editada no formulário. */
+type ExtraDraft = { key: number; amountText: string; monthText: string; frequency: ExtraFrequency };
+
+let nextExtraKey = 0;
+const newExtra = (extra?: Partial<Omit<ExtraDraft, 'key'>>): ExtraDraft => ({
+  key: nextExtraKey++,
+  amountText: '',
+  monthText: '12',
+  frequency: 'once',
+  ...extra,
+});
 
 export default function LoanFormScreen() {
   const router = useRouter();
@@ -61,6 +77,26 @@ export default function LoanFormScreen() {
   const [dfiText, setDfiText] = useState(rateToText(initialCosts.dfiRate));
   const [adminFeeText, setAdminFeeText] = useState(maskCurrency(String(initialCosts.adminFee)));
   const [trText, setTrText] = useState(rateToText(initialCosts.trRate));
+
+  const initialPrepayment = hasPrepayment(initial?.prepayment) ? initial.prepayment : undefined;
+  const [extrasEnabled, setExtrasEnabled] = useState(!!initialPrepayment);
+  const [extraMode, setExtraMode] = useState<PrepaymentMode>(initialPrepayment?.mode ?? 'term');
+  const [extras, setExtras] = useState<ExtraDraft[]>(() =>
+    initialPrepayment
+      ? initialPrepayment.items.map((item) =>
+          newExtra({
+            amountText: maskCurrency(String(item.amount)),
+            monthText: String(item.month),
+            frequency: item.frequency,
+          }),
+        )
+      : [newExtra()],
+  );
+
+  const updateExtra = (key: number, change: Partial<ExtraDraft>) =>
+    setExtras((current) => current.map((extra) => (extra.key === key ? { ...extra, ...change } : extra)));
+  const removeExtra = (key: number) => setExtras((current) => current.filter((extra) => extra.key !== key));
+  const addExtra = () => setExtras((current) => [...current, newExtra()]);
 
   const downPaymentRef = useRef<InputRef>(null);
   const rateRef = useRef<InputRef>(null);
@@ -83,6 +119,17 @@ export default function LoanFormScreen() {
         trRate: parseRate(trText),
       },
     }),
+    ...(extrasEnabled &&
+      extras.length > 0 && {
+        prepayment: {
+          mode: extraMode,
+          items: extras.map((extra) => ({
+            month: parseDigits(extra.monthText),
+            amount: parseDigits(extra.amountText),
+            frequency: extra.frequency,
+          })),
+        },
+      }),
   };
 
   // Depois da primeira tentativa de envio, os erros acompanham a digitação.
@@ -283,6 +330,99 @@ export default function LoanFormScreen() {
                     style={styles.field}
                   />
                   {helper('trRate', TEXTS.LOAN_FORM_TR_HINT)}
+                </View>
+              )}
+            </Card.Content>
+          </Card>
+
+          <Card mode="outlined" style={styles.costsCard}>
+            <Card.Content>
+              <View style={styles.costsHeader}>
+                <View style={styles.costsHeaderText}>
+                  <Text variant="titleMedium">{TEXTS.LOAN_FORM_EXTRA_TITLE}</Text>
+                  <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                    {TEXTS.LOAN_FORM_EXTRA_DESCRIPTION}
+                  </Text>
+                </View>
+                <Switch
+                  value={extrasEnabled}
+                  onValueChange={setExtrasEnabled}
+                  accessibilityLabel={TEXTS.LOAN_FORM_EXTRA_TITLE}
+                />
+              </View>
+
+              {extrasEnabled && (
+                <View style={styles.costsFields}>
+                  <SegmentedButtons
+                    value={extraMode}
+                    onValueChange={(value) => setExtraMode(value as PrepaymentMode)}
+                    buttons={[
+                      { value: 'term', label: TEXTS.LOAN_FORM_EXTRA_MODE_TERM },
+                      { value: 'payment', label: TEXTS.LOAN_FORM_EXTRA_MODE_PAYMENT },
+                    ]}
+                  />
+                  <Text variant="bodySmall" style={[styles.systemDescription, { color: theme.colors.onSurfaceVariant, marginBottom: 0 }]}>
+                    {extraMode === 'term' ? TEXTS.LOAN_FORM_EXTRA_MODE_TERM_HINT : TEXTS.LOAN_FORM_EXTRA_MODE_PAYMENT_HINT}
+                  </Text>
+
+                  {extras.map((extra, index) => {
+                    const error = errors.extras?.[index];
+                    return (
+                      <View key={extra.key} style={[styles.extraItem, { borderTopColor: theme.colors.outlineVariant }]}>
+                        <View style={styles.extraRow}>
+                          <TextInput
+                            mode="outlined"
+                            label={TEXTS.LOAN_FORM_EXTRA_AMOUNT}
+                            placeholder="R$ 10.000"
+                            keyboardType="number-pad"
+                            value={extra.amountText}
+                            onChangeText={(text) => updateExtra(extra.key, { amountText: maskCurrency(text) })}
+                            error={!!error}
+                            style={styles.extraAmount}
+                          />
+                          <TextInput
+                            mode="outlined"
+                            label={TEXTS.LOAN_FORM_EXTRA_MONTH(extra.frequency)}
+                            keyboardType="number-pad"
+                            value={extra.monthText}
+                            onChangeText={(text) => updateExtra(extra.key, { monthText: maskInteger(text, 3) })}
+                            error={!!error}
+                            style={styles.extraMonth}
+                          />
+                        </View>
+                        <View style={styles.extraItemHeader}>
+                          <SegmentedButtons
+                            value={extra.frequency}
+                            onValueChange={(value) => updateExtra(extra.key, { frequency: value as ExtraFrequency })}
+                            density="small"
+                            style={styles.extraFrequency}
+                            buttons={[
+                              { value: 'once', label: TEXTS.LOAN_FORM_EXTRA_ONCE },
+                              { value: 'monthly', label: TEXTS.LOAN_FORM_EXTRA_MONTHLY },
+                              { value: 'yearly', label: TEXTS.LOAN_FORM_EXTRA_YEARLY },
+                            ]}
+                          />
+                          <IconButton
+                            icon="delete-outline"
+                            iconColor={theme.colors.error}
+                            onPress={() => removeExtra(extra.key)}
+                            accessibilityLabel={TEXTS.LOAN_FORM_EXTRA_REMOVE}
+                          />
+                        </View>
+                        {error ? (
+                          <HelperText type="error">{error}</HelperText>
+                        ) : (
+                          index === 0 && <HelperText type="info">{TEXTS.LOAN_FORM_EXTRA_MONTH_HINT}</HelperText>
+                        )}
+                      </View>
+                    );
+                  })}
+
+                  {extras.length < LIMITS.maxExtraPayments && (
+                    <Button icon="plus" mode="text" onPress={addExtra} style={styles.extraAdd}>
+                      {TEXTS.LOAN_FORM_EXTRA_ADD}
+                    </Button>
+                  )}
                 </View>
               )}
             </Card.Content>
