@@ -40,6 +40,19 @@ npm install
 npm start          # then open in Expo Go, an Android emulator or the iOS simulator
 ```
 
+### Web app (PWA)
+
+The web version is published at **https://amortizamais.samisafatli.com**. It is installable ("Add to Home screen") and works offline through a service worker.
+
+Every push to `main` deploys it to GitHub Pages (`.github/workflows/deploy-web.yml`): tests, then `npm run build:web`, then upload of `dist/`.
+
+```sh
+npm run build:web   # static export to dist/ + PWA tags, 404.html and .nojekyll
+```
+
+- PWA files live in `public/` (`manifest.json`, `sw.js`, `icons/`).
+- The app is served from the domain root. To serve it under a path instead, set `experiments.baseUrl` in `app.json`, `WEB_BASE_PATH` in `constants/web.ts` and the paths in `public/manifest.json`.
+
 Other scripts:
 
 | Script              | What it does                     |
@@ -49,6 +62,7 @@ Other scripts:
 | `npm run typecheck` | TypeScript check                 |
 | `npm run lint`      | ESLint                           |
 | `npm run build`     | Production build with EAS        |
+| `npm run build:web` | Static web build (PWA) in `dist/` |
 
 ## Calculation
 

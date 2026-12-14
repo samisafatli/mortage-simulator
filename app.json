@@ -20,7 +20,12 @@
     "web": {
       "bundler": "metro",
       "output": "static",
-      "favicon": "./assets/images/icon.png"
+      "favicon": "./assets/images/icon.png",
+      "name": "Amortiza+",
+      "shortName": "Amortiza+",
+      "description": "Simulador de financiamento imobiliário: SAC, Price, seguros, TR e amortização extra.",
+      "themeColor": "#1A5FD0",
+      "backgroundColor": "#ffffff"
     },
     "plugins": [
       "expo-router",
