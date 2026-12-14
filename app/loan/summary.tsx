@@ -267,7 +267,7 @@ function SummaryHeader({ input, result, results, balances }: SummaryHeaderProps)
           </Text>
           <View style={styles.heroFooter}>
             <Text variant="bodyMedium" style={{ color: theme.colors.onPrimaryContainer, flexShrink: 1 }}>
-              {fixedPayment ? '' : TEXTS.LOAN_SUMMARY_LAST_PAYMENT(formatBRL(result.lastPayment))}
+              {fixedPayment ? '' : TEXTS.LOAN_SUMMARY_LAST_PAYMENT(formatBRL(result.lastPayment), result.lastPayment > result.firstPayment)}
             </Text>
             <Chip compact icon={input.system === 'sac' ? 'trending-down' : 'trending-neutral'}>
               {systemLabel(input.system)}
