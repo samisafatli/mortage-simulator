@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Share, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { FlatList, ScrollView, Share, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Appbar, Button, Card, Chip, Divider, FAB, Snackbar, Text } from 'react-native-paper';
 
 import BalanceChart from '@/components/BalanceChart';
@@ -9,6 +9,7 @@ import { MonthRow, ScheduleHeader, YearRow } from '@/components/ScheduleTable';
 import ScreenHeader from '@/components/ScreenHeader';
 import { TEXTS } from '@/constants/texts';
 import { useAppTheme } from '@/constants/theme';
+import { useResponsive } from '@/hooks/useResponsive';
 import {
   groupByYear,
   hasCosts,
@@ -76,6 +77,7 @@ type LoanSummaryProps = Readonly<{ input: LoanInput; cameFromForm: boolean }>;
 function LoanSummary({ input, cameFromForm }: LoanSummaryProps) {
   const router = useRouter();
   const theme = useAppTheme();
+  const { isWide } = useResponsive();
   const [saved, setSaved] = useState(false);
   const [message, setMessage] = useState('');
   const [exporting, setExporting] = useState(false);
@@ -202,26 +204,54 @@ function LoanSummary({ input, cameFromForm }: LoanSummaryProps) {
     else router.push({ pathname: '/loan/form', params: toLoanParams(input) });
   };
 
-  const header = (
-    <>
-      <SummaryHeader input={input} result={result} results={results} balances={balances} />
-      <ScheduleTitle allExpanded={allExpanded} onToggleAll={toggleAll} />
-    </>
+  const summary = <SummaryHeader input={input} result={result} results={results} balances={balances} />;
+  const scheduleTitle = <ScheduleTitle allExpanded={allExpanded} onToggleAll={toggleAll} />;
+  const tableFooter = <View style={[styles.tableFooter, { backgroundColor: theme.colors.surface }]} />;
+  const editButton = (
+    <Button
+      mode="outlined"
+      icon="pencil-outline"
+      onPress={handleEdit}
+      style={styles.button}
+      contentStyle={styles.buttonContent}
+    >
+      {TEXTS.BUTTON_EDIT}
+    </Button>
   );
 
-  const footer = (
-    <>
-      <View style={[styles.tableFooter, { backgroundColor: theme.colors.surface }]} />
-      <Button
-        mode="outlined"
-        icon="pencil-outline"
-        onPress={handleEdit}
-        style={styles.button}
-        contentStyle={styles.buttonContent}
-      >
-        {TEXTS.BUTTON_EDIT}
-      </Button>
-    </>
+  const scheduleList = (
+    <FlatList
+      ref={listRef}
+      data={scheduleItems}
+      keyExtractor={keyExtractor}
+      renderItem={renderItem}
+      ListHeaderComponent={
+        isWide ? (
+          scheduleTitle
+        ) : (
+          <>
+            {summary}
+            {scheduleTitle}
+          </>
+        )
+      }
+      ListFooterComponent={
+        isWide ? (
+          tableFooter
+        ) : (
+          <>
+            {tableFooter}
+            {editButton}
+          </>
+        )
+      }
+      style={isWide ? styles.wideSchedule : undefined}
+      contentContainerStyle={isWide ? styles.wideScheduleContent : styles.content}
+      onScroll={handleScroll}
+      scrollEventThrottle={100}
+      initialNumToRender={20}
+      windowSize={11}
+    />
   );
 
   return (
@@ -241,19 +271,18 @@ function LoanSummary({ input, cameFromForm }: LoanSummaryProps) {
         />
       </ScreenHeader>
 
-      <FlatList
-        ref={listRef}
-        data={scheduleItems}
-        keyExtractor={keyExtractor}
-        renderItem={renderItem}
-        ListHeaderComponent={header}
-        ListFooterComponent={footer}
-        contentContainerStyle={styles.content}
-        onScroll={handleScroll}
-        scrollEventThrottle={100}
-        initialNumToRender={20}
-        windowSize={11}
-      />
+      {isWide ? (
+        // Tela larga: resumo numa coluna com rolagem própria e a tabela ao lado.
+        <View style={styles.wideLayout}>
+          <ScrollView style={styles.sidePanel} contentContainerStyle={styles.sidePanelContent}>
+            {summary}
+            {editButton}
+          </ScrollView>
+          {scheduleList}
+        </View>
+      ) : (
+        scheduleList
+      )}
 
       <FAB
         icon="arrow-up"

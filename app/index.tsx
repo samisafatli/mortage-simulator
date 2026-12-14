@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TEXTS } from '@/constants/texts';
 import { useAppTheme } from '@/constants/theme';
+import { useResponsive } from '@/hooks/useResponsive';
 import { loadSimulations } from '@/lib/simulations';
 import { styles } from '@/styles/index.styles';
 
@@ -16,6 +17,7 @@ const BookmarkIcon = (props: IconProps) => <Avatar.Icon {...props} icon="bookmar
 export default function HomeScreen() {
   const router = useRouter();
   const theme = useAppTheme();
+  const { isWide } = useResponsive();
   const [savedCount, setSavedCount] = useState<number | null>(null);
 
   useFocusEffect(
@@ -44,43 +46,45 @@ export default function HomeScreen() {
           </Text>
         </View>
 
-        <Card mode="contained" style={[styles.card, { backgroundColor: theme.colors.primaryContainer }]} onPress={() => router.push('/loan/form')}>
-          <Card.Title
-            title={TEXTS.HOME_NEW_SIMULATION_TITLE}
-            titleVariant="titleLarge"
-            titleStyle={{ color: theme.colors.onPrimaryContainer }}
-            left={CalculatorIcon}
-          />
-          <Card.Content>
-            <Text variant="bodyMedium" style={{ color: theme.colors.onPrimaryContainer }}>
-              {TEXTS.HOME_NEW_SIMULATION_DESCRIPTION}
-            </Text>
-          </Card.Content>
-          <Card.Actions>
-            <Button mode="contained" icon="arrow-right" contentStyle={{ flexDirection: 'row-reverse' }} onPress={() => router.push('/loan/form')}>
-              {TEXTS.BUTTON_START}
-            </Button>
-          </Card.Actions>
-        </Card>
+        <View style={[styles.cards, isWide && styles.cardsWide]}>
+          <Card mode="contained" style={[styles.card, isWide && styles.cardWide, { backgroundColor: theme.colors.primaryContainer }]} onPress={() => router.push('/loan/form')}>
+            <Card.Title
+              title={TEXTS.HOME_NEW_SIMULATION_TITLE}
+              titleVariant="titleLarge"
+              titleStyle={{ color: theme.colors.onPrimaryContainer }}
+              left={CalculatorIcon}
+            />
+            <Card.Content>
+              <Text variant="bodyMedium" style={{ color: theme.colors.onPrimaryContainer }}>
+                {TEXTS.HOME_NEW_SIMULATION_DESCRIPTION}
+              </Text>
+            </Card.Content>
+            <Card.Actions>
+              <Button mode="contained" icon="arrow-right" contentStyle={{ flexDirection: 'row-reverse' }} onPress={() => router.push('/loan/form')}>
+                {TEXTS.BUTTON_START}
+              </Button>
+            </Card.Actions>
+          </Card>
 
-        <Card mode="elevated" style={styles.card} onPress={() => router.push('/loan/saved')}>
-          <Card.Title
-            title={TEXTS.HOME_SAVED_SIMULATIONS_TITLE}
-            titleVariant="titleLarge"
-            subtitle={savedCount === null ? undefined : TEXTS.HOME_SAVED_COUNT(savedCount)}
-            left={BookmarkIcon}
-          />
-          <Card.Content>
-            <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-              {TEXTS.HOME_SAVED_SIMULATIONS_DESCRIPTION}
-            </Text>
-          </Card.Content>
-          <Card.Actions>
-            <Button mode="outlined" onPress={() => router.push('/loan/saved')}>
-              {TEXTS.BUTTON_VIEW}
-            </Button>
-          </Card.Actions>
-        </Card>
+          <Card mode="elevated" style={[styles.card, isWide && styles.cardWide]} onPress={() => router.push('/loan/saved')}>
+            <Card.Title
+              title={TEXTS.HOME_SAVED_SIMULATIONS_TITLE}
+              titleVariant="titleLarge"
+              subtitle={savedCount === null ? undefined : TEXTS.HOME_SAVED_COUNT(savedCount)}
+              left={BookmarkIcon}
+            />
+            <Card.Content>
+              <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                {TEXTS.HOME_SAVED_SIMULATIONS_DESCRIPTION}
+              </Text>
+            </Card.Content>
+            <Card.Actions>
+              <Button mode="outlined" onPress={() => router.push('/loan/saved')}>
+                {TEXTS.BUTTON_VIEW}
+              </Button>
+            </Card.Actions>
+          </Card>
+        </View>
 
         <Text variant="bodySmall" style={[styles.disclaimer, { color: theme.colors.onSurfaceVariant }]}>
           {TEXTS.HOME_DISCLAIMER}

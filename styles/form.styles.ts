@@ -4,6 +4,18 @@ export const styles = StyleSheet.create({
     container: {
         padding: 20,
         paddingBottom: 40,
+        width: '100%',
+        maxWidth: 1100,
+        alignSelf: 'center',
+    },
+    columns: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: 32,
+    },
+    column: {
+        flex: 1,
+        minWidth: 0,
     },
     sectionTitle: {
         marginBottom: 8,

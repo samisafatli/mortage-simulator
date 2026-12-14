@@ -8,6 +8,7 @@ import InfoRow from '@/components/InfoRow';
 import ScreenHeader from '@/components/ScreenHeader';
 import { TEXTS } from '@/constants/texts';
 import { useAppTheme } from '@/constants/theme';
+import { useResponsive } from '@/hooks/useResponsive';
 import { isFixedPayment, simulateLoan } from '@/lib/amortization';
 import { formatBRL, formatDate, formatPercent } from '@/lib/format';
 import { deleteSimulation, loadSimulations, type SavedSimulation } from '@/lib/simulations';
@@ -17,6 +18,8 @@ import { styles } from '@/styles/saved.styles';
 export default function SavedSimulationsScreen() {
   const router = useRouter();
   const theme = useAppTheme();
+  const { width, isWide } = useResponsive();
+  const columns = width >= 1280 ? 3 : isWide ? 2 : 1;
   const [simulations, setSimulations] = useState<SavedSimulation[] | null>(null);
   const [pendingDelete, setPendingDelete] = useState<SavedSimulation | null>(null);
   const [message, setMessage] = useState('');
@@ -74,16 +77,22 @@ export default function SavedSimulationsScreen() {
         <ActivityIndicator style={{ marginTop: 48 }} />
       ) : (
         <FlatList
+          // Trocar o número de colunas exige remontar a lista.
+          key={columns}
+          numColumns={columns}
+          columnWrapperStyle={columns > 1 ? styles.row : undefined}
           data={simulations}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.content}
           ListEmptyComponent={renderEmpty}
           renderItem={({ item }) => (
-            <SimulationCard
-              simulation={item}
-              onPress={() => openSimulation(item)}
-              onDelete={() => setPendingDelete(item)}
-            />
+            <View style={columns > 1 ? [styles.cell, { maxWidth: `${100 / columns}%` }] : undefined}>
+              <SimulationCard
+                simulation={item}
+                onPress={() => openSimulation(item)}
+                onDelete={() => setPendingDelete(item)}
+              />
+            </View>
           )}
         />
       )}

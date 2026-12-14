@@ -6,6 +6,18 @@ export const styles = StyleSheet.create({
         paddingBottom: 40,
         gap: 12,
         flexGrow: 1,
+        width: '100%',
+        maxWidth: 1280,
+        alignSelf: 'center',
+    },
+    // Grade em telas largas: o espaço entre colunas vem do padding das células,
+    // para que a largura máxima de cada uma (100% / colunas) feche a conta.
+    row: {
+        marginHorizontal: -6,
+    },
+    cell: {
+        flex: 1,
+        paddingHorizontal: 6,
     },
     card: {
         borderRadius: 16,

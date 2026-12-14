@@ -8,6 +8,31 @@ export const styles = StyleSheet.create({
     header: {
         gap: 16,
     },
+    wideLayout: {
+        flex: 1,
+        flexDirection: 'row',
+        width: '100%',
+        maxWidth: 1280,
+        alignSelf: 'center',
+        gap: 24,
+        paddingHorizontal: 24,
+    },
+    sidePanel: {
+        width: 420,
+        flexGrow: 0,
+        flexShrink: 0,
+    },
+    sidePanelContent: {
+        paddingVertical: 16,
+        paddingBottom: 40,
+        gap: 16,
+    },
+    wideSchedule: {
+        flex: 1,
+    },
+    wideScheduleContent: {
+        paddingBottom: 40,
+    },
     card: {
         borderRadius: 16,
     },
